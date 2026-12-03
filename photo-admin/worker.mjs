@@ -115,7 +115,7 @@ async function finishLogin(request, env, url) {
 async function repository(token, branch, head) {
   const current = head || (await github('/repos/' + repo + '/git/ref/heads/' + branch, token)).object.sha;
   const commit = await github('/repos/' + repo + '/git/commits/' + current, token);
-  const result = await github('/repos/' + repo + '/git/trees/' + commit.tree.sha, token);
+  const result = await github('/repos/' + repo + '/git/trees/' + commit.tree.sha + '?recursive=1', token);
   if (result.truncated) throw new HttpError(502, 'The repository listing is incomplete.');
   return { head: current, tree: new Map(result.tree.filter(item => item.type === 'blob').map(item => [item.path, item])) };
 }
@@ -128,7 +128,7 @@ async function blob(tree, path, token) {
 }
 
 async function photoMap(tree, token) {
-  const entries = tree.has(photoIndex) ? JSON.parse(decoder.decode(await blob(tree, photoIndex, token))) : {};
+  const entries = JSON.parse(decoder.decode(await blob(tree, photoIndex, token)));
   return new Map(Object.entries(entries).filter(([name, path]) =>
     recipeFile.test(name) && typeof path === 'string' && photoPath.test(path)));
 }
