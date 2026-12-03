@@ -68,6 +68,7 @@ async function startLogin(env, url) {
     client_id: env.GITHUB_CLIENT_ID,
     redirect_uri: url.origin + '/oauth/callback',
     state,
+    scope: 'offline_access',
     code_challenge: await hash(verifier),
     code_challenge_method: 'S256'
   });
@@ -82,15 +83,21 @@ async function finishLogin(request, env, url) {
   if (!grant) throw new HttpError(403, 'GitHub sign-in expired. Start again.');
   const response = await fetch(auth + '/access_token', {
     method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+    headers: { Accept: 'application/json' },
+    body: new URLSearchParams({
       client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET,
       code, code_verifier: grant.verifier, redirect_uri: url.origin + '/oauth/callback'
     })
   });
-  const { access_token: token, expires_in: expires } = await response.json();
-  if (!response.ok || !token?.startsWith('ghu_') || !(expires > 0 && expires <= 28800)) {
-    throw new HttpError(403, 'Sign-in requires an expiring GitHub App user token.');
+  const { access_token: token, expires_in: expires, error } = await response.json();
+  if (error === 'incorrect_client_credentials') {
+    throw new HttpError(503, 'GitHub rejected the editor’s client credentials.');
+  }
+  if (!response.ok || error || typeof token !== 'string' || !token.startsWith('ghu_')) {
+    throw new HttpError(403, 'GitHub could not complete sign-in. Open the editor and try again.');
+  }
+  if (!(expires > 0 && expires <= 28800)) {
+    throw new HttpError(403, 'GitHub did not issue an expiring token for this sign-in.');
   }
   if ((await github('/user', token)).id !== owner) throw new HttpError(403, 'Only the repository owner can manage photos.');
   const previous = getCookie(request, sessionName);
