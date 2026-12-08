@@ -62,3 +62,56 @@ To revoke a browser session, sign out. To revoke the app's GitHub access, revoke
 its authorization from the GitHub account settings or uninstall the app.
 Rotate the client secret if it is exposed. To undo a photo edit, revert the
 whole photo commit so the index, HTML, and image asset agree.
+
+## V1.2.1 catalog maintenance
+
+Keep each recipe's primary category in Schema.org `recipeCategory`. The
+catalog accepts a single string or an existing array and displays the first
+nonempty category on the card. Additional filters come from exact keywords
+in the controlled mapping in `scripts/build-recipe-catalog.mjs`. Use
+`Blackstone` for Blackstone recipes. The `cookies` keyword also populates the
+existing Cookies filter. Keyword and category comparisons ignore differences
+in case and repeated whitespace. Other keywords remain recipe metadata.
+
+The catalog is generated from the same checkout as the deployed pages. Root
+HTML files with valid Recipe JSON-LD become cards. The filename determines
+the link. If a canonical file and a numbered upload copy appear to be the
+same recipe, resolve the build error by reviewing both files in GitHub.
+Choose the canonical URL and make any cleanup in a reviewed commit.
+
+The build reads the existing recipe photo index and supports embedded
+images. An unavailable catalog leaves the last successful catalog visible
+when browser storage is available. A cached card can still point to an older
+page until the next successful refresh.
+
+### Validate a change locally
+
+Run these commands from the repository root with Node.js 24. Use a new
+output directory each time.
+
+```sh
+node --test scripts/build-recipe-catalog.test.mjs
+node scripts/build-recipe-catalog.mjs /tmp/essex-recipes-preview
+python3 -m http.server 3000 --directory /tmp/essex-recipes-preview
+```
+
+Open the local homepage and confirm Blackstone shows eight recipes. Verify
+search, the canonical cookie URL, and the Dirty Tacos photo. For authenticated
+regression testing, use a development editor and test add, crop, replace,
+and remove. Confirm a photo commit on a branch with the workflow triggers a
+catalog build before switching production publishing. In Mealie, import
+representative recipe URLs with **Parse recipe ingredients after import**
+unchecked.
+
+### Release and rollback
+
+The workflow validates development pushes and pull requests. Only `main`
+can deploy Pages. After release approval, switch **Settings → Pages → Build
+and deployment → Source** to **GitHub Actions**, then merge the approved
+changes and confirm the Pages deployment. If the workflow already ran before
+the source was switched, rerun it on the current `main` commit.
+
+To roll back, revert the release on `main` and restore **Deploy from a branch**
+with `main` and `/ (root)` in Pages settings. Verify the successful Pages
+build and the live homepage. If later photo updates or other changes landed,
+review the revert diff to preserve those commits.
