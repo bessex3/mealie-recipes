@@ -1,2 +1,1 @@
-// Set to the approved production Worker origin at release.
-window.essexPhotoAdmin = '';
+window.essexPhotoAdmin = 'https://essex-house-photo-admin.essex-house-recipes.workers.dev/';
