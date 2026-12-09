@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { collectVideo, videoTarget } from './video.mjs';
-import { renderDraft, validateDraftHtml } from './render-draft.mjs';
+import { formatDuration, renderDraft, validateDraftHtml } from './render-draft.mjs';
 import { extractRecipe } from './extract.mjs';
 
 const selected = 'https://www.youtube.com/watch?v=9PkdXF6BHJ0';
@@ -74,4 +74,38 @@ test('review renderer preserves quantities and step grouping, escapes supplied d
   assert.match(html, /type="checkbox"/);
   assert.equal(validateDraftHtml(html, draft).status, 'valid');
   assert.throws(() => renderDraft({ ...draft, cookingTime: 'about one hour' }), /ISO 8601/);
+});
+
+
+test('formats publisher and standard ISO durations with readable units', () => {
+  for (const [raw, label] of [
+    ['PT1S', '1 second'], ['PT5M1.5S', '5 minutes 1.5 seconds'],
+    ['PT1H', '1 hour'], ['PT9H25M', '9 hours 25 minutes'],
+    ['P0Y0M0DT9H25M0.000S', '9 hours 25 minutes'],
+    ['P1DT2H', '1 day 2 hours'], ['PT0M', '0 minutes']
+  ]) assert.equal(formatDuration(raw), label);
+  assert.equal(formatDuration(undefined), undefined);
+  for (const invalid of ['PT', 'P1DT', '25 min', 'PT1M1H']) assert.throws(() => formatDuration(invalid));
+});
+
+test('renders active and baking separately and preserves schema durations unchanged', () => {
+  const draft = { title: 'Casserole', ingredients: ['1 egg'], instructions: [{ text: 'Bake.' }],
+    preparationTime: 'PT1H', cookingTime: 'PT1H15M', totalTime: 'P0Y0M0DT9H25M0.000S',
+    activeTime: 'PT25M', bakingTime: ['PT45M', 'PT60M'] };
+  const html = renderDraft(draft);
+  assert.match(html, /<dt>Prep time<\/dt><dd>1 hour<\/dd>/);
+  assert.match(html, /<dt>Cook time<\/dt><dd>1 hour 15 minutes<\/dd>/);
+  assert.match(html, /<dt>Active time<\/dt><dd>25 minutes<\/dd>/);
+  assert.match(html, /<dt>Baking time<\/dt><dd>45–60 minutes<\/dd>/);
+  assert.match(html, /<dt>Total time<\/dt><dd>9 hours 25 minutes<\/dd>/);
+  const { recipe } = extractRecipe(html);
+  assert.equal(recipe.prepTime, draft.preparationTime);
+  assert.equal(recipe.cookTime, draft.cookingTime);
+  assert.equal(recipe.totalTime, draft.totalTime);
+  assert.equal(recipe.activeTime, undefined);
+  assert.equal(recipe.bakingTime, undefined);
+  const withoutCook = renderDraft({ ...draft, cookingTime: undefined });
+  assert.doesNotMatch(withoutCook, /<dt>Cook time<\/dt>/);
+  assert.equal(extractRecipe(withoutCook).recipe.cookTime, undefined);
+  assert.throws(() => renderDraft({ ...draft, bakingTime: ['PT45M'] }), /range requires two/);
 });

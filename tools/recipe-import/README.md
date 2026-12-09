@@ -135,7 +135,11 @@ The renderer accepts the normalized titles, ingredients, instructions,
 authors, times, servings, categories, cuisine, keywords and nutrition.
 Add `sources` as an array of `{label, url}` and `notes`, `missing`,
 `estimates` and `differences` as arrays of strings. Each instruction is
-`{text, name?}` or a section with `{name?, steps}`. Use ISO 8601 times.
+`{text, name?}` or a section with `{name?, steps}`. Use ISO 8601 times. The renderer formats visible durations in words while
+preserving the original ISO durations in Recipe JSON-LD. Use `activeTime`
+for a display-only active duration, and `bakingTime` for a display-only
+duration or two ISO endpoints such as `["PT45M", "PT60M"]`. Neither field
+fills the structured cook time.
 The CLI validates one Schema.org Recipe object by round trip and emits a
 mobile-friendly draft with checkboxes and source notes. Photo candidates
 remain review evidence and are kept out of the draft's image metadata.

@@ -6,7 +6,43 @@ const escape = value => String(value).replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const text = value => typeof value === 'string' && value.trim() ? value : undefined;
 const strings = value => (Array.isArray(value) ? value : [value]).map(text).filter(Boolean);
-const duration = value => typeof value === 'string' && /^PT(?=\d)(?:\d+H)?(?:\d+M)?(?:\d+(?:\.\d+)?S)?$/.test(value);
+const durationPattern = /^P(?=\d|T\d)(?:(\d+(?:[.,]\d+)?)W|(?:(\d+(?:[.,]\d+)?)Y)?(?:(\d+(?:[.,]\d+)?)M)?(?:(\d+(?:[.,]\d+)?)D)?(?:T(?=\d)(?:(\d+(?:[.,]\d+)?)H)?(?:(\d+(?:[.,]\d+)?)M)?(?:(\d+(?:[.,]\d+)?)S)?))$/;
+const durationUnits = ['week', 'year', 'month', 'day', 'hour', 'minute', 'second'];
+
+function durationParts(value) {
+  if (typeof value !== 'string') return undefined;
+  const match = durationPattern.exec(value);
+  if (!match) return undefined;
+  const parts = durationUnits.flatMap((unit, index) => {
+    const part = match[index + 1];
+    return part === undefined ? [] : [{ unit, number: Number(part.replace(',', '.')) }];
+  });
+  if (parts.some(({ number }, index) => !Number.isFinite(number) ||
+      (!Number.isInteger(number) && index < parts.length - 1))) return undefined;
+  const nonzero = parts.filter(({ number }) => number !== 0);
+  return nonzero.length ? nonzero : parts.slice(-1);
+}
+
+const unitLabel = (unit, number) => number === 1 ? unit : unit + 's';
+
+export function formatDuration(value) {
+  if (value == null) return undefined;
+  const parts = durationParts(value);
+  if (!parts) throw new Error('A visible time must be an ISO 8601 duration.');
+  return parts.map(({ unit, number }) => number + ' ' + unitLabel(unit, number)).join(' ');
+}
+
+function formatBakingTime(value) {
+  if (!Array.isArray(value)) return formatDuration(value);
+  if (value.length !== 2 || value.some(item => !durationParts(item))) {
+    throw new Error('A baking time range requires two ISO 8601 durations.');
+  }
+  const [start, end] = value.map(durationParts);
+  if (start.length === 1 && end.length === 1 && start[0].unit === end[0].unit) {
+    return start[0].number + '–' + end[0].number + ' ' + unitLabel(end[0].unit, end[0].number);
+  }
+  return value.map(formatDuration).join(' to ');
+}
 
 function httpsUrl(value) {
   try {
@@ -42,7 +78,7 @@ export function recipeSchema(draft) {
   for (const [key, value] of Object.entries({
     prepTime: draft.preparationTime, cookTime: draft.cookingTime, totalTime: draft.totalTime
   })) {
-    if (value != null && !duration(value)) throw new Error(key + ' must be an ISO 8601 duration.');
+    if (value != null && !durationParts(value)) throw new Error(key + ' must be an ISO 8601 duration.');
     if (value != null) recipe[key] = value;
   }
   for (const [key, value] of Object.entries({
@@ -87,8 +123,10 @@ export function renderDraft(draft) {
     'Preparation time': recipe.prepTime, 'Cooking time': recipe.cookTime, 'Total time': recipe.totalTime,
     Servings: recipe.recipeYield
   })) { if (!value && !strings(draft.missing).includes(name)) checks.push('Missing: ' + name); }
-  const meta = Object.entries({ Author: strings(draft.author).join(', '), 'Prep time': recipe.prepTime,
-    'Cook time': recipe.cookTime, 'Total time': recipe.totalTime, Servings: recipe.recipeYield,
+  const meta = Object.entries({ Author: strings(draft.author).join(', '),
+    'Prep time': formatDuration(recipe.prepTime), 'Active time': formatDuration(draft.activeTime),
+    'Cook time': formatDuration(recipe.cookTime), 'Baking time': formatBakingTime(draft.bakingTime),
+    'Total time': formatDuration(recipe.totalTime), Servings: recipe.recipeYield,
     Category: recipe.recipeCategory, Cuisine: recipe.recipeCuisine })
     .filter(([, value]) => value).map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + escape(value) + '</dd></div>').join('');
   const nutrition = Object.entries(recipe.nutrition || {}).filter(([key]) => !key.startsWith('@'))
