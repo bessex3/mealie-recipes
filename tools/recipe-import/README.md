@@ -99,3 +99,29 @@ https://www.allrecipes.com/robots.txt. A useful next phase is to run the same
 parser on publisher-authorized exports or sources that permit automated access.
 
 See [Phase 2 validation](PHASE-2.md) for real-world results and the fallback hierarchy.
+
+## Version 1 review workflow
+
+See the [Codex skill](../../.agents/skills/essex-recipe-import/SKILL.md) for
+the shared video, website and manual workflow. The skill assembles the draft
+from evidence. The CLI performs deterministic retrieval, extraction and
+rendering. It does not infer measurements from text.
+
+For video intake, provide `SCRAPECREATORS_API_KEY` using a secret binding.
+YouTube uses video details and requests native captions separately only if
+the details response lacks them. TikTok uses its video details endpoint with
+native captions enabled. Credit usage comes from the returned provider fields.
+
+```sh
+NODE_USE_ENV_PROXY=1 node video.mjs 'https://www.youtube.com/watch?v=9PkdXF6BHJ0' outputs/video-review
+node render-draft.mjs outputs/video-review/draft.json outputs/video-review/recipe.html
+```
+
+The renderer accepts the normalized titles, ingredients, instructions,
+authors, times, servings, categories, cuisine, keywords and nutrition.
+Add `sources` as an array of `{label, url}` and `notes`, `missing`,
+`estimates` and `differences` as arrays of strings. Each instruction is
+`{text, name?}` or a section with `{name?, steps}`. Use ISO 8601 times.
+The CLI validates one Schema.org Recipe object by round trip and emits a
+mobile-friendly draft with checkboxes and source notes. Photo candidates
+remain review evidence and are kept out of the draft's image metadata.
