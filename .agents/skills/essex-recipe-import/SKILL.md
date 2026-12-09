@@ -1,6 +1,6 @@
 ---
 name: essex-recipe-import
-description: Prepare reviewable Essex House Recipes drafts from YouTube or TikTok, an authorized recipe site, or user-provided transcripts, HTML, JSON-LD or notes.
+description: Prepare reviewable Essex House Recipes drafts from YouTube or TikTok, a public recipe site, or user-provided transcripts, HTML, JSON-LD or notes.
 ---
 
 # Essex recipe import
@@ -19,14 +19,20 @@ evidence in commits.
    from an earlier balance. Avoid repeat requests. Use native captions and
    stop on access restrictions. Accept an existing authorized response or
    user-supplied transcript when the API is unavailable.
-2. Follow candidate written recipe links only after reviewing publisher
-   access policies and verifying which candidate matches. Use the existing
-   `cli.mjs` or permitted browsing and its `--html` or `--jsonld` path.
-   For a website input start here. For manual facts or transcripts, preserve
-   the supplied input separately and proceed to drafting.
+2. For website input or a candidate written recipe, verify the source and
+   review robots.txt and known applicable terms. Attempt ordinary retrieval
+   of public recipe pages if no known restriction applies. Record unavailable
+   terms or other unresolved access or reuse questions for publication review.
+   Honor paywalls, authentication, and explicit restrictions. Stop on a
+   block and do not bypass security controls. Use `cli.mjs` to extract the
+   recipe, or accept user-supplied HTML, JSON-LD, or recipe notes as a fallback.
 3. Keep raw publisher data, video evidence, and editorial draft separate.
    Distinguish a published original from changes demonstrated in the video.
-   Prefer confirmed written quantities when describing the written version.
+   Preserve factual ingredients, quantities, methods, temperatures, times,
+   and servings. Write descriptions and cooking instructions in original
+   wording. Omit publisher articles and personal stories. Always identify the
+   original author and source URL. Prefer confirmed written quantities when
+   describing the written version.
    Use the transcript for demonstrated changes and record timestamps where
    available. Stop for clarification if sources conflict on an essential
    step or if a single recipe cannot be isolated confidently. List cover
@@ -45,7 +51,8 @@ evidence in commits.
    data. The local round trip checks Schema.org Recipe fields used by the
    site's catalog. A Mealie import is a separate test.
 6. Present results and request review. Leave production recipes, GitHub
-   Pages, Workers, and Mealie untouched until separately approved.
+   Pages, Workers, and Mealie untouched until separately approved. Resolve
+   any recorded access or reuse concerns before public publication.
 
 ## Mealie verification before approval
 

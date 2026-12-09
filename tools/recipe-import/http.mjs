@@ -54,8 +54,8 @@ function bounded(promise, signal) {
 }
 
 /**
- * Retrieve HTML or probe an image. Hosts must be privately reviewed for access
- * permission and passed explicitly. The Allrecipes restriction is enforced
+ * Retrieve HTML or probe an image. Supply an explicit host allowlist after reviewing
+ * robots.txt and known applicable restrictions. The Allrecipes restriction is enforced
  * independently of the allowlist, including on redirects.
  */
 export async function retrieve(input, { allowedHosts, method = 'GET' },

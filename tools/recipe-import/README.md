@@ -17,8 +17,11 @@ node cli.mjs https://publisher.example/recipe --html /path/to/authorized.html --
 node cli.mjs https://publisher.example/recipe --jsonld /path/to/authorized.json --out outputs/run-3
 ```
 
-Review publisher permissions before adding a host. Repeat `--host` for approved
-redirect targets. `--html` reads authorized HTML. `--jsonld` reads a manually supplied,
+Review robots.txt and known applicable terms before adding a host. Use
+ordinary retrieval for publicly accessible recipes when no known restriction
+applies. Unavailable terms are recorded as a publication review item.
+Stop at paywalls, sign-in requirements, explicit access restrictions, and
+security controls. Repeat `--host` for reviewed redirect targets. `--html` reads authorized HTML. `--jsonld` reads a manually supplied,
 authorized standalone JSON-LD object, array or graph using the same selector.
 `--image-host` opts approved hosts into HEAD-only image probes, limited to 10
 URLs per run. A reachable image grants no reuse rights. `--video URL` records
@@ -41,6 +44,17 @@ was unavailable. Exit code 1 means the invocation or output write failed.
 `outputs/` is ignored by Git. Keep input HTML, downloaded imagery, and
 publisher JSON there or outside the repository. Nothing in this tool fetches
 photos for redistribution or writes to the production site.
+
+## Editorial review
+
+Extract factual ingredients, quantities, methods, temperatures, times, and
+servings. Rewrite descriptions and instructions in original wording.
+Preserve creator credit and original source URLs. Exclude publisher prose
+outside the recipe, personal stories, and photographs without reuse permission.
+Keep raw extraction local and separate from the review draft. Flag conflicting
+values and unresolved access or usage concerns before publication. If direct
+retrieval is unavailable, use authorized HTML, JSON-LD, or manually supplied
+recipe facts.
 
 ## Programmatic interface for a future skill
 
