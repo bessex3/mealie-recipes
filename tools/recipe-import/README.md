@@ -1,0 +1,97 @@
+# Essex recipe import proof of concept
+
+This standalone Node.js 24 tool extracts Recipe JSON-LD and produces review
+data. The repository catalog, recipes, photo editor, and deployment workflows
+are independent of it.
+
+## CLI
+
+Run from this directory:
+
+```sh
+npm ci
+npm test
+mkdir -p outputs
+node cli.mjs https://publisher.example/recipe --host publisher.example --out outputs/run-1
+node cli.mjs https://publisher.example/recipe --html /path/to/authorized.html --out outputs/run-2
+```
+
+Review publisher permissions before adding a host. Repeat `--host` for approved
+redirect targets. `--html` reads a locally supplied, authorized HTML file.
+`--image-host` opts approved hosts into HEAD-only image probes, limited to 10
+URLs per run. A reachable image grants no reuse rights. `--video URL` records
+a separate reference and performs no video access or extraction. Use a new
+output directory for each run.
+
+| Output | Contents |
+|---|---|
+| `original.json` | Original Recipe object, resolved reference nodes, and selected JSON-LD script text |
+| `normalized.json` | Structured fields for review, including exact ingredient strings and ordered instruction sections |
+| `report.json` | Retrieval outcome, extraction diagnostics, per-field status, counts, and image probe results |
+| `adaptation-reference.json` | Optional video reference, separate from the publisher recipe |
+
+Fields can be **present**, **derived**, **missing**, **ambiguous**, or
+**not-evaluated** when access prevents inspection. For example, the canonical
+page link is a derived source URL if the Recipe object supplies no URL.
+Missing optional metadata is a finding. Exit code 2 means a unique Recipe
+was unavailable. Exit code 1 means the invocation or output write failed.
+
+`outputs/` is ignored by Git. Keep input HTML, downloaded imagery, and
+publisher JSON there or outside the repository. Nothing in this tool fetches
+photos for redistribution or writes to the production site.
+
+## Programmatic interface for a future skill
+
+```js
+import { extractRecipe, normalizeRecipe, fieldNames } from './extract.mjs';
+import { retrieve } from './http.mjs';
+
+const fetched = await retrieve('https://publisher.example/recipe', {
+  allowedHosts: new Set(['publisher.example'])
+});
+if (fetched.outcome === 'retrieved') {
+  const extraction = extractRecipe(fetched.html, { pageUrl: fetched.url });
+  const { normalized, fields, references } = normalizeRecipe(extraction);
+  // extraction.recipe retains the original object; extraction.scriptSource
+  // retains the selected script text. Treat all results as untrusted data.
+}
+```
+
+`extractRecipe(html, { pageUrl })` returns selection status, original data,
+candidate diagnostics, and a local reference index. It does no I/O.
+`normalizeRecipe(extraction)` returns normalized values, the field report,
+and any reference nodes used. Only explicit image metadata is reported as
+attribution or licensing. References are resolved within the document.
+A source image URL alone supplies neither attribution nor licensing.
+The function does not mutate the source object. Treat returned objects as
+read-only because some normalized values share references with source data.
+
+## Evaluation
+
+The parser and normalizer use JavaScript and parse5 and have no Node-specific
+I/O. This makes them candidates for a Cloudflare Worker bundle, subject to
+bundle and CPU tests. The HTTP module uses Node DNS and TLS socket address
+pinning. A Workers integration would need an independently reviewed fetch
+adapter with equivalent destination and redirect restrictions. The local
+transport supports direct HTTPS sockets and does not use proxy environment
+variables.
+
+The HTTP adapter uses explicit HTTPS host allowlists and checks all resolved
+addresses, pins the selected address for TLS, caps redirects at three and
+HTML at 4 MiB, and applies a 12-second deadline. Image HEAD requests require
+separately approved hosts. Authentication challenges, HTTP 403, and rate
+limits are reported. JSON-LD is parsed as inert data without executing
+scripts or resolving external JSON-LD contexts. A future HTML generator must
+escape untrusted strings and embed JSON-LD safely.
+
+Synthetic output fits the local recipe format conceptually. A renderer would
+need to emit valid Schema.org Recipe JSON-LD from reviewed data and preserve
+ingredient strings, ordered steps, and collection rules. A real Mealie
+import and Cloudflare Worker runtime test are outside this POC.
+
+All three Allrecipes inputs report `policy-blocked` before any recipe page
+request. The publisher's public access notice requires prior written
+permission for automated scraping. Metadata completeness and image
+availability therefore remain unverified for those recipes. See
+https://www.allrecipes.com/robots.txt. A useful next phase is to run the same
+parser on publisher-authorized exports or sources that permit automated access.
