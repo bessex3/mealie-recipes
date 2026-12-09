@@ -14,10 +14,12 @@ npm test
 mkdir -p outputs
 node cli.mjs https://publisher.example/recipe --host publisher.example --out outputs/run-1
 node cli.mjs https://publisher.example/recipe --html /path/to/authorized.html --out outputs/run-2
+node cli.mjs https://publisher.example/recipe --jsonld /path/to/authorized.json --out outputs/run-3
 ```
 
 Review publisher permissions before adding a host. Repeat `--host` for approved
-redirect targets. `--html` reads a locally supplied, authorized HTML file.
+redirect targets. `--html` reads authorized HTML. `--jsonld` reads a manually supplied,
+authorized standalone JSON-LD object, array or graph using the same selector.
 `--image-host` opts approved hosts into HEAD-only image probes, limited to 10
 URLs per run. A reachable image grants no reuse rights. `--video URL` records
 a separate reference and performs no video access or extraction. Use a new
@@ -43,7 +45,7 @@ photos for redistribution or writes to the production site.
 ## Programmatic interface for a future skill
 
 ```js
-import { extractRecipe, normalizeRecipe, fieldNames } from './extract.mjs';
+import { extractJsonLd, extractRecipe, normalizeRecipe, fieldNames } from './extract.mjs';
 import { retrieve } from './http.mjs';
 
 const fetched = await retrieve('https://publisher.example/recipe', {
@@ -95,3 +97,5 @@ permission for automated scraping. Metadata completeness and image
 availability therefore remain unverified for those recipes. See
 https://www.allrecipes.com/robots.txt. A useful next phase is to run the same
 parser on publisher-authorized exports or sources that permit automated access.
+
+See [Phase 2 validation](PHASE-2.md) for real-world results and the fallback hierarchy.

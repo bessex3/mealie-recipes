@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { extractRecipe, fieldNames, normalizeRecipe } from './extract.mjs';
+import { extractJsonLd, extractRecipe, fieldNames, normalizeRecipe } from './extract.mjs';
 import { retrieve } from './http.mjs';
 
 async function run() {
@@ -10,29 +10,41 @@ async function run() {
     host: { type: 'string', multiple: true },
     'image-host': { type: 'string', multiple: true },
     html: { type: 'string' },
+    jsonld: { type: 'string' },
     video: { type: 'string' }
   } });
   if (positionals.length !== 1 || !values.out) {
-    throw new Error('Usage: node cli.mjs <page-url> --out <new-directory> [--host <approved-host>] [--html <authorized-file>] [--image-host <approved-host>] [--video <reference-url>]');
+    throw new Error('Usage: node cli.mjs <page-url> --out <new-directory> [--host <approved-host>] [--html <authorized-file> | --jsonld <authorized-file>] [--image-host <approved-host>] [--video <reference-url>]');
   }
+  if (values.html && values.jsonld) throw new Error('Choose either --html or --jsonld.');
   const [requestedUrl] = positionals;
   const page = new URL(requestedUrl);
   if (page.protocol !== 'https:' || page.username || page.password) throw new Error('Provide a credential-free HTTPS source URL.');
   const allowedHosts = new Set(['www.allrecipes.com', 'allrecipes.com', ...(values.host || [])]);
   let retrieval;
   try {
-    retrieval = values.html ? { outcome: 'supplied-html', url: page.href,
-      html: await readFile(values.html, { encoding: 'utf8' }) } : await retrieve(page, { allowedHosts });
+    const sourceFile = values.html || values.jsonld;
+    if (sourceFile) {
+      retrieval = {
+        outcome: values.jsonld ? 'supplied-jsonld' : 'supplied-html',
+        url: page.href,
+        document: await readFile(sourceFile, 'utf8')
+      };
+    } else {
+      retrieval = await retrieve(page, { allowedHosts });
+    }
   } catch (error) {
     retrieval = { outcome: 'retrieval-error', url: page.href, reason: error.message };
   }
 
-  const { html, ...retrievalReport } = retrieval;
+  const { html, document, ...retrievalReport } = retrieval;
+  const input = document ?? html;
   const report = { requestedUrl, retrieval: retrievalReport, fields: {}, images: [] };
   let original;
   let normalized;
-  if (html !== undefined) {
-    const extraction = extractRecipe(html, { pageUrl: retrieval.url });
+  if (input !== undefined) {
+    const extract = values.jsonld ? extractJsonLd : extractRecipe;
+    const extraction = extract(input, { pageUrl: retrieval.url });
     const result = normalizeRecipe(extraction);
     report.extraction = { status: extraction.status, candidateCount: extraction.candidates.length,
       diagnostics: extraction.diagnostics };

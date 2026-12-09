@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { extractRecipe, normalizeRecipe, fieldNames } from './extract.mjs';
+import { extractJsonLd, extractRecipe, normalizeRecipe, fieldNames } from './extract.mjs';
 import { publicAddress, retrieve, validateTarget } from './http.mjs';
 
 const pageUrl = 'https://publisher.example/recipe';
@@ -103,4 +103,21 @@ test('policy gate stops before contacting Allrecipes recipe endpoints', async ()
   const value = await retrieve('https://www.allrecipes.com/a', { allowedHosts: new Set(['www.allrecipes.com']) },
     { resolveHost: stop, send: stop });
   assert.equal(value.outcome, 'policy-blocked');
+});
+
+
+test('accepts standalone structured JSON-LD and keeps exact text', () => {
+  const source = '\r\n' + JSON.stringify({ '@graph': [node] }) + '\r\n';
+  const extracted = extractJsonLd(source, { pageUrl });
+  assert.deepEqual(extracted.recipe, node);
+  assert.equal(extracted.scriptSource, source);
+  assert.equal(normalizeRecipe(extracted).fields.originalSourceUrl.status, 'derived');
+  assert.equal(extractJsonLd('{broken', { pageUrl }).status, 'missing');
+});
+
+test('standalone JSON-LD and HTML share candidate selection and normalization', () => {
+  const data = { main: node, extra: { '@type': 'Recipe', name: 'Other' } };
+  const options = { pageUrl };
+  assert.deepEqual(normalizeRecipe(extractJsonLd(JSON.stringify(data), options)),
+    normalizeRecipe(extractRecipe(script(data), options)));
 });

@@ -59,6 +59,21 @@ export function extractRecipe(html, { pageUrl } = {}) {
       diagnostics.push('Skipped an invalid JSON-LD script.');
     }
   }
+  return selectRecipe(scripts, diagnostics, pageUrl, canonicalUrl);
+}
+
+/** Extract from an authorized standalone JSON-LD document without HTML wrapping. */
+export function extractJsonLd(source, { pageUrl } = {}) {
+  try {
+    const document = JSON.parse(source);
+    return selectRecipe([{ source, document }], [], pageUrl);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    return selectRecipe([], ['Invalid standalone JSON-LD document.'], pageUrl);
+  }
+}
+
+function selectRecipe(scripts, diagnostics, pageUrl, canonicalUrl) {
   const base = canonicalUrl || pageUrl;
   const identify = id => url(id, base) || text(id);
   const ids = new Map();
