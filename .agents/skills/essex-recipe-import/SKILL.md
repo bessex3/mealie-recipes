@@ -46,3 +46,11 @@ evidence in commits.
    site's catalog. A Mealie import is a separate test.
 6. Present results and request review. Leave production recipes, GitHub
    Pages, Workers, and Mealie untouched until separately approved.
+
+## Mealie verification before approval
+
+For an already published Essex recipe and an authorized Mealie integration
+test, use the read-only preflight CLI documented in the tool README. Confirm
+the account and destination scope, duplicate result, and scrape comparison.
+Stop for explicit approval before invoking recipe creation. If the request
+is blocked by a gateway, report it and leave Mealie untouched.

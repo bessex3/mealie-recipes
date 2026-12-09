@@ -125,3 +125,28 @@ Add `sources` as an array of `{label, url}` and `notes`, `missing`,
 The CLI validates one Schema.org Recipe object by round trip and emits a
 mobile-friendly draft with checkboxes and source notes. Photo candidates
 remain review evidence and are kept out of the draft's image metadata.
+
+## Mealie API preflight
+
+Bind `MEALIE_API_TOKEN` as an HTTP secret restricted to `mealie.wells.gg`.
+Use a Mealie account in the intended destination group and household.
+
+```sh
+NODE_USE_ENV_PROXY=1 node mealie.mjs https://bessex3.github.io/mealie-recipes/Spicy_Oklahoma_Onion_Smash_Burgers.html
+```
+
+The CLI verifies the authenticated account, reads the published Recipe
+JSON-LD, checks the visible recipe catalog for duplicate URLs and names, and
+runs Mealie's non-creating scrape preview. It reports comparisons without
+outputting account credentials or existing recipe contents. Exit code 2
+means a duplicate or mismatch needs review. A Cloudflare HTML error is an
+access problem and does not establish whether Mealie accepts the token.
+
+There is no create command in the CLI. A future confirmed ChatGPT action can
+call `createApprovedRecipe(url, approvalId)` after explicit approval. The ID
+binds the source data and destination scope, and is separate from the
+authorization performed by the ChatGPT action. The adapter reruns preflight
+before submitting one create request, keeps tag and category import off,
+skips ingredient parsing, and checks the stored result using its slug. On a
+potentially committed request failure, it checks for an existing recipe
+before returning and does not automatically submit another create.
