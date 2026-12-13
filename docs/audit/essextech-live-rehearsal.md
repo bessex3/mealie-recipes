@@ -1,0 +1,54 @@
+# EssexTech.dev live infrastructure rehearsal
+
+## Preparation checkpoint
+
+Production cutover remains outside this rehearsal. The local remediation
+commit `09522204a29c485c8065fd2a700fa299f96092ca` was verified on a clean
+`dev/essextech-domain-migration` checkout. Remote production main was
+`50346785ae86d96a392a866cdd89919dfd1fd661` and the importer branch remained
+`c63dafa6d23c75730cf31d7533aac8bbe68f9fc2`. The production Pages API returned
+workflow hosting with no custom domain.
+
+| UTC | Observation |
+|---|---|
+| 2026-12-13 shortly before 03:11:24 | Signed-in GitHub API showed `bessex3`. The proposed repository returned HTTP 404 and was absent from the owned repository listing. Public repositories qualify for GitHub Pages on GitHub Free. |
+| 2026-12-13 after 03:11:24 | Google Public DNS returned no A, AAAA or CNAME answers for the rehearsal hostname. This is preflight only, from one resolver. |
+| 2026-12-13 03:11:44 | GitHub repository creation was attempted. The integration returned HTTP 403, “Resource not accessible by integration.” |
+
+Only synthetic fixture files were prepared locally in
+`/workspace/work/essextech-live-rehearsal/site/`. They include a root page, a
+nested page, a relative SVG and a link with two query parameters. The marker is
+`essex-rehearsal-v1`. The live deployment and its timing remain pending.
+
+## Resume sequence
+
+1. The repository owner creates the empty public repository
+   `bessex3/essextech-infrastructure-rehearsal` and grants the Codex connector
+   access to that repository, retaining existing selections. If the integration
+   cannot administer Pages, coordinate the repository-only Pages setting with
+   the owner. No credentials are needed from the owner in chat.
+2. Publish only the synthetic site and verify the temporary default project
+   URL at root and nested paths. Record creation and deployment times and
+   confirm production Pages remains unchanged.
+3. Coordinate a live window with the owner. Start observing the temporary
+   legacy endpoint before setting the rehearsal custom domain in Pages. After
+   the repository claims the domain, the owner sets a **DNS-only CNAME** named
+   `rehearsal` pointing to `bessex3.github.io` with TTL Auto. Capture the
+   owner's save time. Leave the recipes hostname and existing DNS untouched.
+4. Record first authoritative CNAME, first positive public-recursive answers
+   and first successful certificate validation separately. Capture status,
+   redirects, certificate errors, hostname and trust, HTTPS enforcement,
+   deep-link query preservation and relative asset retrieval. Treat the
+   first successful poll as an upper bound at its polling resolution.
+5. Coordinate removal of the rehearsal CNAME with the owner and clear only
+   the temporary Pages custom domain. Record time until the default address
+   works directly again and until DNS no longer routes to rehearsal. Preserve
+   evidence before asking whether to archive or delete the temporary repository.
+   Deletion requires approval.
+
+The proposed five- and thirty-minute production thresholds remain provisional.
+No public rehearsal timing was collected at this checkpoint. The existing local
+simulations and production cutover runbook still apply. No deployment, DNS
+changes, production writes, Mealie access, paid API use or costs occurred.
+
+[GitHub Pages availability](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
