@@ -158,3 +158,45 @@ results. GitHub Pages still reported the rehearsal custom domain, and main
 still contained the GitHub-created CNAME file. Both public resolvers returned
 the target with a 300-second TTL. Recovery and DNS withdrawal are unverified,
 and no elapsed rollback time can be established. Production returned HTTP 200.
+
+## Successful rollback on December 13
+
+The owner reported both manual saves at about 5:19 PM EST (22:19 UTC).
+GitHub recorded the rehearsal CNAME deletion commit `38cd610` at 5:19:18 PM
+EST. From 5:20:32 through 5:20:51 PM EST the recovery probe confirmed the
+default Pages URL, HTTPS enforcement and main at root. The homepage,
+nested page and SVG each returned a direct HTTPS 200 and matched the
+local fixtures byte for byte. The deep link with both query parameters
+also returned 200 directly. Plain HTTP redirected to HTTPS on the
+default hostname. These observations put confirmed recovery within about
+two minutes of the reported saves. The precise transition time is unknown.
+
+Google and Cloudflare public DNS had no CNAME, A or AAAA answer during
+the same batch. At 5:21:03 PM EST both again returned no CNAME.
+The first disappearance and duration of any stale cache are unknown.
+The rehearsal repository remains public, retained and served by Pages.
+Production Pages configuration and remote main and importer SHAs are
+unchanged. An initial production probe timed out, and a fresh probe
+returned HTTP 200. No costs were incurred.
+
+## Production timing recommendation
+
+Replace the 30-minute readiness cutoff with a proposed 60-minute
+provisioning budget within a 90-minute staffed window. Reserve 30
+minutes for rollback and verification. Apply the 60-minute budget only
+while legacy access remains usable from independent clients. The
+rehearsal took about 42 minutes from positive recursive DNS to reported
+certificate readiness. This is an observation from one run and offers
+no provider timing guarantee.
+
+Keep the five-minute availability trigger for a confirmed legacy access
+failure, including redirects to an unavailable HTTPS endpoint. Probe
+every minute from two independent clients and start rollback immediately
+for incorrect targets, insecure certificates or missing content. Escalate
+if legacy HTTPS recovery is unconfirmed 15 minutes after rollback starts.
+The successful restoration was observed within about two minutes, but
+DNS, CDN and browser caches can outlast the configuration change.
+
+If continuous availability is mandatory, hold the in-place cutover until
+a continuity plan is approved. A redirect was observed before HTTPS was
+confirmed, and the actual interruption duration was not measured.

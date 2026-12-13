@@ -46,9 +46,13 @@ rollback authority, and a way to communicate outside the recipe site.
 9. **Proposed availability budget for owner approval:** no known user-facing
    outage outside the maintenance window. During the window sample both public
    addresses every minute. If legacy access redirects to an unavailable site
-   for five consecutive minutes, roll back. If the custom endpoint is still
-   unready at 30 minutes, end the attempt and restore the prior mapping even
-   if legacy access still works. Treat incorrect DNS, unexpected host redirects,
+   for five consecutive minutes on independent clients, roll back. Use a
+   90-minute staffed window with a 60-minute provisioning cutoff only while
+   legacy access is usable. Reserve the final 30 minutes for rollback and
+   verification. Escalate if legacy recovery remains unconfirmed 15 minutes
+   after starting rollback. The rehearsal confirmed certificate readiness
+   about 42 minutes after positive public DNS and restored legacy access
+   within about two minutes of the reported rollback saves. Treat incorrect DNS, unexpected host redirects,
    broken photo/recipe content, or insecure TLS as immediate stop conditions.
    DNS and cached redirects may delay recovery. An in-place migration cannot
    guarantee uninterrupted service. If the owner requires that guarantee,
