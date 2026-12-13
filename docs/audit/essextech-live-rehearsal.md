@@ -61,3 +61,13 @@ was confirmed by 03:19:23 UTC (`0d6d269`). The Pages creation endpoint then
 returned HTTP 403, “Resource not accessible by integration.” The owner needs
 to enable Pages in the temporary repository settings before public verification.
 No rehearsal custom domain or DNS changes were made.
+
+The default Pages deployment succeeded at 03:22:50 UTC on 2026-12-13.
+Its Actions run began at 03:22:26 UTC, an elapsed 24 seconds. At 03:22:57
+UTC the project URL displayed the fixture marker over HTTPS. The nested
+page with query parameters returned the expected marker and the public SVG
+matched the deployed fixture. A direct request to the production site succeeded.
+At 03:23:05 UTC the Pages custom-domain update returned HTTP 403 with
+“Resource not accessible by integration.” The custom-domain and DNS changes
+require the owner's coordinated manual steps. An HTTP observer was started for
+the two rehearsal deep links.
