@@ -99,3 +99,51 @@ permitted Let's Encrypt. The observer recorded the first legacy deep-link
 the path and both query parameters and used HTTP while enforcement was
 off. GitHub still reported no certificate status. This establishes that
 redirects can begin before HTTPS readiness is confirmed.
+
+## Certificate and redirect validation
+
+Owner reports for December 12 EST, converted to December 13 UTC:
+
+| Event | EST | UTC |
+|---|---|---|
+| GitHub reported certificate active | 11:12 PM | 04:12 |
+| First owner-confirmed Android HTTPS access, including image and navigation | 11:13 PM | 04:13 |
+| Enforce HTTPS enabled and confirmed | 11:14 PM | 04:14 |
+
+Public recursive DNS was first confirmed from both queried resolvers at about
+03:30:13 UTC. Certificate readiness reported by the owner followed that
+observation by about 42 minutes. Neither the DNS save time nor the exact start
+of GitHub provisioning is known. The first observed legacy redirect at
+03:33:36 UTC preceded confirmed Android HTTPS access by about 39 minutes.
+That is a window between observations, not a measured outage duration.
+
+At 04:16:27 UTC the GitHub API independently reported the certificate approved
+for rehearsal.essextech.dev and HTTPS enforcement enabled. Certificate
+Transparency via Cert Spotter independently listed a Let's Encrypt YR2
+certificate containing the exact hostname. Its validity start was 03:12:37 UTC
+on December 13, which is not a certificate deployment or readiness timestamp.
+Direct TLS was blocked by the Cloud network, and its HTTPS proxy uses its own
+certificate. Owner-confirmed Android access provides the external browser
+check. A direct origin chain inspection from the Cloud remains unverified.
+
+The custom HTTP deep link returned 301 to the equivalent HTTPS URL. The
+legacy HTTPS deep link returned 301 to the custom HTTP URL, then 301 to
+HTTPS. The final response was HTTP 200, retained both test and version query
+parameters, and matched the deployed nested fixture byte for byte. The
+public SVG also matched its fixture. Production returned HTTP 200.
+
+The proposed 30-minute readiness threshold would have expired before confirmed
+certificate readiness in this rehearsal. Keep a short availability trigger
+for confirmed user-facing failures. Treat readiness and availability as separate
+clocks. A longer provisioning window alone does not prevent an interruption.
+Finalize the production recommendation after measuring rollback.
+
+## Controlled rollback handoff
+
+Wait for a coordinated start, then capture both legacy and custom baselines.
+The owner removes only the rehearsal CNAME in Cloudflare and clears the
+rehearsal repository's custom domain in close succession, recording each
+save time. Retain the repository and Pages source. Probe the legacy root,
+nested page and SVG for direct 200 responses without a custom-domain redirect.
+Check independent resolvers for CNAME withdrawal and report positive cache
+persistence separately. Keep production settings and DNS untouched.
