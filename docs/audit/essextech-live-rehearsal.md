@@ -52,3 +52,12 @@ simulations and production cutover runbook still apply. No deployment, DNS
 changes, production writes, Mealie access, paid API use or costs occurred.
 
 [GitHub Pages availability](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
+
+## Default site checkpoint
+
+The owner created the public rehearsal repository at 03:14:37 UTC on
+2026-12-13. The synthetic fixture was pushed to its main branch and the push
+was confirmed by 03:19:23 UTC (`0d6d269`). The Pages creation endpoint then
+returned HTTP 403, “Resource not accessible by integration.” The owner needs
+to enable Pages in the temporary repository settings before public verification.
+No rehearsal custom domain or DNS changes were made.
