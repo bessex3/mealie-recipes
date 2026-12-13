@@ -80,3 +80,61 @@ Official references: [GitHub custom domain setup](https://docs.github.com/en/pag
 - PL-005 Establish centralized authentication for future applications.
 
 Audit only. No production writes, account changes, API credits, purchases or recurring expenses. Request approval for remediation and rehearsal before proceeding. Production cutover requires separate approval.
+
+## Remediation and isolated rehearsal update
+
+The isolated branch began clean at audit commit `8cdf43a`. Remote main still
+resolved to `50346785ae86d96a392a866cdd89919dfd1fd661`. No interim production
+commits were observed. A fresh pull of the public catalog still matched 17
+unique recipes, seven photographed cards and nine Blackstone entries.
+The importer branch remained at `c63dafa6d23c75730cf31d7533aac8bbe68f9fc2`.
+
+| Issue | Remediation result |
+|---|---|
+| ET-001 / R-001 | Implemented. The build validates the exact configured public base, generates the browser configuration and leaves copy disabled for unconfigured local and development builds. Filenames are percent-encoded as one path segment. Internal links stay relative. Actions defaults to the current production URL. |
+| ET-004 / R-002 | Implemented. Seven sources store portable managed image paths. The build converts managed images to absolute URLs from the photo index for configured releases. Local builds retain relative image metadata. Source and built output comparison found no recipe changes beyond managed image metadata. |
+| ET-005 / R-003 | Implemented in source. The Worker renders the return link from the validated configuration and uses that base on photo writes. Owner checks, origin, session and branch mechanisms are preserved. Local mocked add, crop, replace and remove passed with both public bases and relative development metadata. |
+| ET-003, ET-008 / R-004 | README and runbook cover Actions configuration, origin-scoped storage, mobile shortcuts, manual Mealie validation and recovery. Native device checks remain a release gate. |
+| ET-002 | Historical importer references and the disabled Mealie adapter remain on the separate branch. |
+| ET-006 | Discovery found no matching project in the accessible Sites, plugin ownership or plugin search results. Hosted configuration remains unverified. The runbook records exact checks for read-only access and a separate hosted validation. |
+| ET-007 | Local TLS and redirects rehearsed. GitHub certificate timing, authoritative DNS propagation and external redirect behavior remain production or separately approved rehearsal checks. |
+
+### Updated compatibility matrix
+
+| Audit | Status | Remediation evidence or remaining dependency |
+|---|---|---|
+| CA-01 Homepage | Passed | Browser-tested relative links and generated configuration at both mount paths. |
+| CA-02 Catalog | Passed | Same catalog as live. Both configured clipboard bases and encoding tested. Local and preview copy disabled. |
+| CA-03 Recipe files | Passed | All 17 recipes validated. Compared 51 built recipe files against baseline for visual markup and JSON-LD semantics. |
+| CA-04 Photography | Passed | Seven card and recipe images decode. The three builds yielded matching managed image URLs or relative paths. |
+| CA-05 Photo administration | Passed with conditions | Mocked authenticated photo workflow and rejection checks passed. Hosted owner login and actual D1 bindings await authorized smoke testing. |
+| CA-06 Mealie | Passed with conditions | Local schema and mocked adapter tests only. Manual owner validation remains separate. |
+| CA-07 Importer | Passed with conditions | 24 tests passed at the original importer SHA. Disabled adapter host validation is still legacy. |
+| CA-08 Private ChatGPT plugin | Blocked | Hosted configuration unavailable. Read-only access or owner verification and a test publication are required before certifying this component. |
+| CA-09 Mobile/browser | Passed with conditions | Mobile viewport checks passed in Chromium. Native Android/iOS and installed shortcut behavior remain to verify. |
+| CA-10 Deployment | Passed with conditions | Verified local TLS, hostname mismatch rejection and simulated redirects. GitHub provisioning and DNS-only mapping await approval. |
+| CA-11 Recovery | Passed with conditions | Restored legacy mount in the simulation. Runbook includes scoped forward reverts and an outage budget requiring owner approval. |
+
+### Reproduction and release gates
+
+- `node --test` produced 7 passing tests, including the original four catalog
+  tests and three new configuration/Worker tests. No tests failed or skipped.
+  `npm --prefix ../mealie-recipes/tools/recipe-import test` produced 24 passing
+  importer tests, no failures or skips.
+- Build with `PUBLIC_RECIPE_BASE` set separately to each approved URL, then build
+  with it unset. Run `node docs/audit/domain-browser.cjs <build> <live-catalog-json>
+  <cert.pem> <key.pem> '<expected-base-or-empty>' [local-hostname]` for each.
+  Use a self-signed localhost certificate with SANs for DNS localhost and IP
+  127.0.0.1. Node verifies positive trust and rejects both missing trust and
+  mismatched names. Chromium pins only the local test key. The harness aborts
+  external browser requests. Final result: 24 browser profiles passed across
+  both mounts and desktop/Android/iOS profiles, with legacy, future, local and
+  a separate localhost preview origin. The initial run found that Playwright's separate
+  HTTP client did not inherit the Chromium certificate pin. The harness now uses
+  the already verified Node HTTPS client with its explicit local trust anchor.
+- Local mocked Worker UI test used an in-memory SQLite session store and GitHub
+  fixtures across desktop, iPhone and Android viewports. There were no API calls
+  to GitHub from that harness, D1 requests, Mealie requests or provider credits.
+- [Production cutover and recovery runbook](essextech-cutover.md) includes DNS,
+  TLS, legacy redirect timing, explicit stop conditions and selective rollback.
+  A live temporary-domain rehearsal requires separate approval.

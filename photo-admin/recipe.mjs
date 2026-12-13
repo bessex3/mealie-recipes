@@ -1,4 +1,4 @@
-export const site = 'https://bessex3.github.io/mealie-recipes/';
+import { legacyRecipeBase, publicRecipeBase } from './public-recipe-base.mjs';
 export const photoIndex = 'assets/recipe-photos/index.json';
 export const photoPath = /^assets\/recipe-photos\/[0-9a-f]{32}\.(?:jpg|webp)$/;
 export const recipeFile = /^(?!index\.html$)[^/\\\x00-\x1f]+\.html$/i;
@@ -32,15 +32,20 @@ export function readRecipe(html) {
   return null;
 }
 
-export function editRecipe(html, path) {
+export function setRecipeImage(html, path, base) {
   const data = readRecipe(html);
   if (!data || (path && !photoPath.test(path))) throw new Error('Invalid recipe or photo path');
+  const trustedBase = publicRecipeBase(base);
   const { match, document, recipe } = data;
-  if (path) recipe.image = new URL(path, site).href;
+  if (path) recipe.image = trustedBase ? new URL(path, trustedBase).href : path;
   else delete recipe.image;
   const json = JSON.stringify(document).replaceAll('<', '\\u003c');
-  html = html.slice(0, match.index) + match[1] + json + match[3] +
+  return html.slice(0, match.index) + match[1] + json + match[3] +
     html.slice(match.index + match[0].length);
+}
+
+export function editRecipe(html, path, base = legacyRecipeBase) {
+  html = setRecipeImage(html, path, base);
   const figure = path
     ? '<figure style="margin:1rem 0"><img src="' + path +
       '" alt="Recipe photograph" decoding="async" style="display:block;width:100%;max-height:32rem;object-fit:contain;border-radius:12px"></figure>'

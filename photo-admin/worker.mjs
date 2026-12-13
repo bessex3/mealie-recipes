@@ -1,4 +1,5 @@
 import { editRecipe, embeddedPhoto, photoIndex, photoPath, readRecipe, recipeFile } from './recipe.mjs';
+import { legacyRecipeBase, publicRecipeBase } from './public-recipe-base.mjs';
 import { readUpload } from './jpeg.mjs';
 
 const repo = 'bessex3/mealie-recipes';
@@ -140,7 +141,7 @@ async function readPage(tree, file, token) {
   return { html, recipe: data.recipe, embedded: embeddedPhoto(html) };
 }
 
-async function save(request, token, branch, file, expected, snapshot, photos) {
+async function save(request, token, branch, file, expected, snapshot, photos, base) {
   if (expected !== snapshot.head) throw new HttpError(409, 'The repository changed. Reload the recipe before saving.');
   const { tree } = snapshot;
   const { html, embedded } = await readPage(tree, file, token);
@@ -161,7 +162,7 @@ async function save(request, token, branch, file, expected, snapshot, photos) {
     photos.delete(file);
   }
   const additions = [
-    { path: file, contents: base64(utf8.encode(editRecipe(embedded ? html.replace(embedded[0], '') : html, path))) },
+    { path: file, contents: base64(utf8.encode(editRecipe(embedded ? html.replace(embedded[0], '') : html, path, base))) },
     { path: photoIndex, contents: base64(utf8.encode(JSON.stringify(Object.fromEntries(photos), null, 2) + '\n')) }
   ];
   if (path && !tree.has(path)) additions.push({ path, contents: base64(new Uint8Array(image)) });
@@ -191,12 +192,21 @@ async function route(request, env) {
   if (url.origin !== env.ADMIN_ORIGIN) throw new HttpError(403, 'Invalid administration origin.');
   const branch = env.RECIPE_BRANCH;
   if (branch !== 'dev/v1.2-photo-management' && branch !== 'main') throw new HttpError(503, 'Set an approved recipe branch.');
+  const base = publicRecipeBase(env.PUBLIC_RECIPE_BASE ?? (branch === 'main' ? legacyRecipeBase : ''));
   const { pathname } = url;
   if (request.method === 'GET' && pathname === '/oauth/start') return startLogin(env, url);
   if (request.method === 'GET' && pathname === '/oauth/callback') return finishLogin(request, env, url);
   if (request.method === 'GET' && ['/', '/admin.js', '/admin.css'].includes(pathname)) {
     const asset = await env.ASSETS.fetch(new URL(pathname, url));
-    return new Response(asset.body, { status: asset.status, headers: { ...Object.fromEntries(asset.headers), ...headers } });
+    const assetHeaders = new Headers(asset.headers);
+    let body = asset.body;
+    if (pathname === '/' && asset.ok) {
+      body = (await asset.text()).replace('href="__PUBLIC_RECIPE_BASE__"', () =>
+        'href="' + (base || legacyRecipeBase) + '"');
+      for (const name of ['content-length', 'content-encoding', 'etag']) assetHeaders.delete(name);
+    }
+    for (const [name, value] of Object.entries(headers)) assetHeaders.set(name, value);
+    return new Response(body, { status: asset.status, headers: assetHeaders });
   }
   if (!['GET', 'PUT', 'DELETE', 'POST'].includes(request.method)) throw new HttpError(405, 'Method unavailable.');
   if (request.method !== 'GET' && request.headers.get('Origin') !== env.ADMIN_ORIGIN) {
@@ -236,7 +246,7 @@ async function route(request, env) {
     throw new HttpError(404, 'This recipe has no photo.');
   }
   if (request.method === 'PUT' || request.method === 'DELETE') {
-    return save(request, token, branch, file, url.searchParams.get('head'), snapshot, photos);
+    return save(request, token, branch, file, url.searchParams.get('head'), snapshot, photos, base);
   }
   throw new HttpError(405, 'Method unavailable.');
 }

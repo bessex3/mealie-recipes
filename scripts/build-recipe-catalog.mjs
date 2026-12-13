@@ -1,7 +1,8 @@
 import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { embeddedPhoto, photoIndex, photoPath, readRecipe, recipeFile } from '../photo-admin/recipe.mjs';
+import { embeddedPhoto, photoIndex, photoPath, readRecipe, recipeFile, setRecipeImage } from '../photo-admin/recipe.mjs';
+import { publicRecipeBase } from '../photo-admin/public-recipe-base.mjs';
 
 const collections = new Map([
   ['blackstone', 'Blackstone'],
@@ -71,10 +72,22 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const root = fileURLToPath(new URL('..', import.meta.url));
   const destination = process.argv[2] && resolve(process.argv[2]);
   if (!destination || destination === resolve(root)) throw new Error('Provide a separate, unused build output directory.');
+  const base = publicRecipeBase(process.env.PUBLIC_RECIPE_BASE);
   const { files, catalog } = await buildCatalog(root);
+  const managed = new Map(catalog.recipes.filter(card => photoPath.test(card.photo)).map(card => [card.file, card.photo]));
   await mkdir(destination);
-  for (const file of files) await cp(join(root, file), join(destination, file));
+  for (const file of files) {
+    const photo = managed.get(file);
+    if (photo) {
+      const html = await readFile(join(root, file), 'utf8');
+      await writeFile(join(destination, file), setRecipeImage(html, photo, base));
+    } else {
+      await cp(join(root, file), join(destination, file));
+    }
+  }
   await cp(join(root, 'assets'), join(destination, 'assets'), { recursive: true });
+  await writeFile(join(destination, 'assets/public-recipe-config.js'),
+    'window.essexPublicRecipeBase = ' + JSON.stringify(base) + ';\n');
   await writeFile(join(destination, 'assets/recipe-catalog.json'), JSON.stringify(catalog) + '\n');
   console.log(`Built catalog with ${catalog.recipes.length} recipes.`);
 }

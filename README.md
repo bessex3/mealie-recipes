@@ -115,3 +115,27 @@ To roll back, revert the release on `main` and restore **Deploy from a branch**
 with `main` and `/ (root)` in Pages settings. Verify the successful Pages
 build and the live homepage. If later photo updates or other changes landed,
 review the revert diff to preserve those commits.
+
+## Public recipe addresses
+
+The catalog uses relative navigation and a generated public URL configuration.
+For an isolated build, run `node scripts/build-recipe-catalog.mjs <unused-output-directory>`
+with `PUBLIC_RECIPE_BASE` unset. Copy Mealie URL is disabled in that build and
+managed Recipe JSON-LD images use relative paths.
+
+GitHub Actions uses the repository Actions variable `PUBLIC_RECIPE_BASE` for
+production builds. An unset variable keeps the existing GitHub Pages URL.
+Only the exact GitHub Pages production base and the future EssexTech.dev
+recipe base are accepted. The workflow leaves the value empty on development
+branches and pull requests. Generated configuration and catalog JSON belong
+in the build output.
+
+For the production photo editor, use the corresponding Worker runtime variable
+`PUBLIC_RECIPE_BASE`. The production editor falls back to the existing Pages
+base when the variable is absent. The development editor defaults to relative
+structured image paths. Keep `ADMIN_ORIGIN` and OAuth settings tied to the
+Worker itself.
+
+Activate the EssexTech.dev base in both environments only after validating the
+custom domain certificate and redirects. Follow the
+[cutover and rollback runbook](docs/audit/essextech-cutover.md).

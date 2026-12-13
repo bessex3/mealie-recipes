@@ -11,6 +11,8 @@ run_worker_first = true
 
 [vars]
 ADMIN_ORIGIN = "https://essex-house-photo-admin-dev.YOUR-SUBDOMAIN.workers.dev"
+# Omit for legacy on main and relative image metadata in development.
+# PUBLIC_RECIPE_BASE = "https://bessex3.github.io/mealie-recipes/"
 RECIPE_BRANCH = "dev/v1.2-photo-management"
 GITHUB_CLIENT_ID = "YOUR_GITHUB_APP_CLIENT_ID"
 

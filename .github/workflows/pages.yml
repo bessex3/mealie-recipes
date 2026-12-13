@@ -17,8 +17,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test scripts/build-recipe-catalog.test.mjs
+      - run: node --test
       - run: node scripts/build-recipe-catalog.mjs _site
+        env:
+          PUBLIC_RECIPE_BASE: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (vars.PUBLIC_RECIPE_BASE || 'https://bessex3.github.io/mealie-recipes/') || '' }}
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

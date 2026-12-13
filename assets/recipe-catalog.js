@@ -1,6 +1,6 @@
 'use strict';
 
-const canonicalBase = 'https://bessex3.github.io/mealie-recipes/';
+const publicBase = window.essexPublicRecipeBase;
 const cacheKey = 'essex-house-recipe-catalog-v1';
 const photoPath = /^assets\/recipe-photos\/[0-9a-f]{32}\.(?:jpg|webp)$/;
 const embeddedPhoto = /^data:image\/(?:webp|jpeg|png);base64,[a-z0-9+/=]+$/i;
@@ -64,12 +64,15 @@ function cardFor(recipe) {
   }
 
   const filename = encodeURIComponent(recipe.file);
-  const url = new URL(filename, canonicalBase).href;
+  const url = publicBase ? new URL(filename, publicBase).href : null;
   const view = element('a', 'action primary', 'View recipe');
   view.href = filename;
   const copy = element('button', '', 'Copy Mealie URL');
   copy.type = 'button';
+  copy.disabled = !url;
+  if (!url) copy.title = 'Public recipe links are unavailable in this build.';
   copy.onclick = async () => {
+    if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
       copy.textContent = 'Copied!';
