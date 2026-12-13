@@ -90,3 +90,12 @@ The Cloud proxy presented its own certificate. A direct TLS connection was
 unavailable from the environment, so public GitHub certificate issuance and
 hostname verification remain unconfirmed. The production homepage returned
 HTTP 200. No production changes were made.
+
+After the owner retried, the Pages UI still reported `InvalidDNSError`.
+At 03:33:43 UTC public DNS showed the correct CNAME and GitHub Pages
+IPv4/IPv6 targets. No apex CAA was returned and the CNAME target's CAA
+permitted Let's Encrypt. The observer recorded the first legacy deep-link
+301 at 03:33:36 UTC, following a 200 at 03:33:21. The redirect preserved
+the path and both query parameters and used HTTP while enforcement was
+off. GitHub still reported no certificate status. This establishes that
+redirects can begin before HTTPS readiness is confirmed.
