@@ -71,3 +71,22 @@ At 03:23:05 UTC the Pages custom-domain update returned HTTP 403 with
 “Resource not accessible by integration.” The custom-domain and DNS changes
 require the owner's coordinated manual steps. An HTTP observer was started for
 the two rehearsal deep links.
+
+## Custom-domain observation
+
+On 2026-12-13 the owner confirmed both manual saves. Exact save times
+were not supplied. The observer first received the custom deep link over
+the Cloud proxy at 03:29:17 UTC. The preceding 03:29:02 probe failed at the
+proxy CONNECT layer, so it does not establish a GitHub certificate error.
+Google DNS gave no CNAME at 03:30:06 UTC. At about 03:30:13 UTC both Google
+and Cloudflare recursive DNS returned the expected CNAME and 300-second TTL.
+These are observation bounds from the queried vantage points.
+
+The proxied custom homepage returned the fixture marker and the SVG returned
+HTTP 200 with its expected media type. At 03:30:30 UTC the cache-busted legacy
+deep link returned HTTP 200 without a Location redirect. The Pages API
+reported the custom domain, no certificate status and HTTPS enforcement off.
+The Cloud proxy presented its own certificate. A direct TLS connection was
+unavailable from the environment, so public GitHub certificate issuance and
+hostname verification remain unconfirmed. The production homepage returned
+HTTP 200. No production changes were made.
