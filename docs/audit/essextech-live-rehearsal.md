@@ -147,3 +147,14 @@ save time. Retain the repository and Pages source. Probe the legacy root,
 nested page and SVG for direct 200 responses without a custom-domain redirect.
 Check independent resolvers for CNAME withdrawal and report positive cache
 persistence separately. Keep production settings and DNS untouched.
+
+### Rollback validation checkpoint
+
+The owner reported both removals saved, without exact timestamps. The 30-minute
+observer ran from 04:19:28 through 04:49:23 UTC on December 13. At the last
+sample all three legacy URLs still redirected and both queried resolvers still
+returned the rehearsal CNAME. At 22:13 UTC, fresh checks reproduced those
+results. GitHub Pages still reported the rehearsal custom domain, and main
+still contained the GitHub-created CNAME file. Both public resolvers returned
+the target with a 300-second TTL. Recovery and DNS withdrawal are unverified,
+and no elapsed rollback time can be established. Production returned HTTP 200.
