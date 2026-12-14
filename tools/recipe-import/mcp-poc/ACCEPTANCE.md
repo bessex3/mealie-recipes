@@ -28,3 +28,23 @@
 No paid activation, R2, live video calls, Mealie requests or production
 deployment changes. Synthetic input URL:
 `https://recipes.example/fixtures/lemon-rice`.
+
+## Live OAuth compatibility correction
+
+The first redacted live trace consumed callback state, then threw between
+`github.exchange_start` and any upstream status. Local workerd reproduced
+the exception: compatibility date `2026-12-01` rejects `redirect: "error"`
+without `fetch_redirect_error`. The flag was enabled without changing
+the date or relaxing redirect behavior.
+
+All 31 automated tests passed again. Run the separate workerd regression
+with `node redirect-regression.mjs <absolute Miniflare entry file>`. It
+proved that legacy mode rejects before sending the synthetic POST and
+that the opt-in sends it successfully while a 307 target is never called.
+
+Corrected hosted fixture version `3c5d14ff-2992-43a3-8f76-c775d3d06e6d`.
+The previous and new binding metadata and available values matched,
+including the fixture D1 binding and presence of all secret bindings.
+Live unauthenticated discovery still returned 401 and its redacted
+marker reached the capture. Hosted authenticated flow and write CPU
+measurements remain pending the owner's fresh connection.
