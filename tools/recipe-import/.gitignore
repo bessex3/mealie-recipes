@@ -1,2 +1,5 @@
 /node_modules/
 /outputs/
+/mcp-poc/.wrangler/
+/mcp-poc/.dev.vars*
+/mcp-poc/wrangler.deploy.toml
