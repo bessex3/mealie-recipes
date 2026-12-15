@@ -1,3 +1,4 @@
+import { publicExperience } from './public-experience.mjs';
 import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,14 +77,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const { files, catalog } = await buildCatalog(root);
   const managed = new Map(catalog.recipes.filter(card => photoPath.test(card.photo)).map(card => [card.file, card.photo]));
   await mkdir(destination);
+  const recipeFiles = new Set(catalog.recipes.map(card => card.file));
   for (const file of files) {
+    const html = await readFile(join(root, file), 'utf8');
     const photo = managed.get(file);
-    if (photo) {
-      const html = await readFile(join(root, file), 'utf8');
-      await writeFile(join(destination, file), setRecipeImage(html, photo, base));
-    } else {
-      await cp(join(root, file), join(destination, file));
-    }
+    const page = photo ? setRecipeImage(html, photo, base) : html;
+    const recipe = recipeFiles.has(file);
+    await writeFile(join(destination, file),
+      recipe || ['index.html','about.html'].includes(file) ? publicExperience(page, { file, recipe }) : page);
   }
   await cp(join(root, 'assets'), join(destination, 'assets'), { recursive: true });
   await writeFile(join(destination, 'assets/public-recipe-config.js'),

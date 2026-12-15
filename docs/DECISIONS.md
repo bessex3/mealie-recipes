@@ -1,0 +1,22 @@
+# Essex House Recipes public website decisions
+
+Phase 6 uses icon-and-label recipe actions, a traditional family cookbook
+print layout and public footer navigation with the approved family tagline.
+The published recipe catalog remains the public browsing surface.
+
+Mealie remains an optional integration. Public recipe actions use the
+existing canonical recipe URL configuration. The current administration
+links remain available under a secondary Admin disclosure while Phase 7
+plans a private administration destination. A disclosure does not replace
+the authentication on any destination.
+
+Family, imported and personal recipe presentation share the same Recipe
+JSON-LD and rendering compatibility. Optional family and personal content
+uses a separate, text-only presentation record. Handwritten documents and
+source evidence have a separate private lifecycle.
+
+The isolated Phase 6 branch is ready for visual review. The About copy
+requires owner approval before release. Favorites, serving adjustment,
+cooking mode, shopping lists and meal planning remain deferred. Secure
+publishing, importer production release and refresh acceptance remain
+in their own workstreams.

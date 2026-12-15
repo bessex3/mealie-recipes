@@ -1,0 +1,215 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { publicExperience } from './public-experience.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.ESSEX_PLAYWRIGHT ?? 'playwright');
+const temp = await mkdtemp(join(tmpdir(),'essex-phase6-'));
+const output = resolve(process.env.ESSEX_REVIEW_OUTPUT ?? join(temp,'review'));
+await mkdir(output,{recursive:true});
+const baseline = process.env.ESSEX_BASELINE;
+const legacy = 'https://bessex3.github.io/mealie-recipes/';
+const custom = 'https://recipes.essextech.dev/';
+const roots = {};
+for (const [path, base] of [['legacy',legacy],['custom',custom],['preview','']]) {
+  roots[path] = join(temp,path);
+  execFileSync(process.execPath,['scripts/build-recipe-catalog.mjs',roots[path]],{
+    env:{...process.env,PUBLIC_RECIPE_BASE:base}
+  });
+}
+const catalog = JSON.parse(await readFile(join(roots.legacy,'assets/recipe-catalog.json'),'utf8'));
+assert.equal(catalog.recipes.length,17);
+assert.equal(catalog.recipes.filter(recipe=>recipe.photo).length,8);
+if (baseline) {
+  roots.before = baseline;
+  assert.deepEqual(JSON.parse(await readFile(join(baseline,'assets/recipe-catalog.json'),'utf8')),catalog);
+}
+const syntheticPhoto = 'data:image/svg+xml;base64,'+Buffer.from(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="260"><rect width="600" height="260" fill="#e9dfcd"/><rect x="18" y="18" width="564" height="224" rx="10" fill="none" stroke="#a98455"/><text x="300" y="137" text-anchor="middle" font-family="Georgia" font-size="25" fill="#263d35">Photo layout sample</text></svg>'
+).toString('base64');
+const fixtureFile = 'Family recipe #1 %.html';
+const presentation = process.env.ESSEX_FAMILY_FIXTURE
+  ? JSON.parse(await readFile(process.env.ESSEX_FAMILY_FIXTURE,'utf8'))
+  : {title:'Synthetic family recipe',subtitle:'Synthetic subtitle',storyHeading:'Family notes',
+    story:'A family story.\n\n<img src=x onerror=window.unsafe=true>',contributor:'Fixture contributor <b>example</b>'};
+const recipe = {'@context':'https://schema.org','@type':'Recipe',name:presentation.title,
+  author:{'@type':'Person',name:'Synthetic test author'},recipeYield:'Synthetic yield',
+  recipeIngredient:['1 cup synthetic ingredient'],
+  recipeInstructions:Array.from({length:5},(_,index)=>({text:`Fixture step ${index+1}. Stir the synthetic ingredients, check their texture, and continue with the next step when ready.`}))};
+const scriptJson = data => JSON.stringify(data).replaceAll('<','\\u003c');
+for (const root of Object.values(roots).filter(path => path !== baseline)) {
+  const html = '<!doctype html><html lang="en"><head><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">' +
+    '<style>body{font:16px system-ui;background:#f8f5ef;color:#263d35;margin:0}main{max-width:42rem;margin:auto;padding:1.25rem}h1{font:clamp(28px,6vw,48px) Georgia}img{max-width:100%;max-height:250px;object-fit:cover}</style>' +
+    '<script type="application/ld+json">'+scriptJson(recipe)+'</script><script type="application/json" id="essex-recipe-presentation">'+
+    scriptJson({...presentation,kind:'family'})+'</script></head><body><main><h1>'+presentation.title.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</h1><figure><img alt="Synthetic photo layout sample" src="'+syntheticPhoto+'"></figure>' +
+    '<h2>Ingredients</h2><label><input type="checkbox">Synthetic test ingredient</label><h2>Instructions</h2><p>Synthetic layout fixture.</p></main></body></html>';
+  await writeFile(join(root,fixtureFile),publicExperience(html,{file:fixtureFile,recipe:true}));
+  const longFile = 'Synthetic multipage recipe.html';
+  const longRecipe = {...recipe,name:'Synthetic multipage recipe',
+    recipeInstructions:Array.from({length:65},(_,i)=>({text:`Synthetic step ${i+1}. Stir the test mixture and continue to the next instruction when ready.`}))};
+  const long = html.replace(scriptJson(recipe),scriptJson(longRecipe)).replace(scriptJson({...presentation,kind:'family'}),
+    scriptJson({kind:'personal',notes:'Personal note fixture',tips:'Cooking tip fixture',history:'History fixture'}));
+  await writeFile(join(root,longFile),publicExperience(long,{file:longFile,recipe:true}));
+}
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.css':'text/css','.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png'};
+const server = createServer(async (req,res)=>{
+  const [,realm,...segments]=new URL(req.url,'http://localhost').pathname.split('/');
+  try {
+    const path=segments.map(decodeURIComponent).filter(Boolean).join('/')||'index.html';
+    if (!roots[realm] || path.split('/').includes('..')) throw new Error();
+    const data=await readFile(join(roots[realm],path));
+    res.setHeader('Content-Type',types[path.slice(path.lastIndexOf('.'))] ?? 'application/octet-stream');
+    res.end(data);
+  } catch { res.statusCode=404; res.end(); }
+});
+await new Promise(resolveServer=>server.listen(0,'127.0.0.1',resolveServer));
+const origin='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({executablePath:process.env.ESSEX_CHROMIUM ?? '/usr/bin/chromium',args:['--no-sandbox']});
+try {
+  const page=await browser.newPage({viewport:{width:1280,height:1000}});
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.addInitScript(()=>{
+    window.calls=[];
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+      writeText:async url=>{ if(window.copyDenied) throw new Error('Denied'); window.calls.push(['copy',url]); }
+    }});
+    Object.defineProperty(navigator,'share',{configurable:true,writable:true,value:async data=>{
+      if(window.shareCanceled) throw new DOMException('Cancelled','AbortError');
+      window.calls.push(['share',data]);
+    }});
+    window.print=()=>{window.calls.push(['print']);};
+  });
+  const cookies='Extra_Chewy_Chocolate_Chip_Cookies.html';
+  const frameRecipe = async target => {
+    await target.evaluate(async () => {
+      await Promise.all([...document.images].map(image=>image.decode().catch(()=>{})));
+      document.querySelector('h1').scrollIntoView({block:'start'});
+    });
+  };
+  if (baseline) {
+    await page.goto(origin+'/before/'+cookies);
+    await frameRecipe(page);
+    await page.screenshot({path:join(output,'before-recipe-desktop.png')});
+    await page.goto(origin+'/before/');
+    await page.locator('#recipes .card').first().waitFor();
+    await page.screenshot({path:join(output,'before-home-desktop.png')});
+  }
+  await page.goto(origin+'/legacy/');
+  await page.locator('#recipes .card').first().waitFor();
+  assert.equal(await page.locator('#recipes .card').count(),17);
+  await page.locator('#search').fill('Texas Sheet');
+  assert.equal(await page.locator('#recipes .card').count(),1);
+  await page.locator('#search').clear();
+  await page.locator('#category').selectOption('blackstone');
+  assert.equal(await page.locator('#recipes .card').count(),9);
+  await page.locator('#category').selectOption('');
+  const footer = page.getByRole('navigation',{name:'Footer navigation'});
+  await footer.getByRole('link',{name:'About'}).click();
+  await page.getByRole('heading',{name:'About our recipe collection'}).waitFor();
+  await page.getByRole('navigation',{name:'Footer navigation'}).getByRole('link',{name:'Recipes'}).click();
+  assert.equal(new URL(page.url()).hash,'#recipe-library');
+  await page.locator('.essex-footer summary').click();
+  assert.equal(await page.getByRole('link',{name:'Manage photos'}).isVisible(),true);
+  await page.screenshot({path:join(output,'after-home-desktop.png'),fullPage:true});
+  for (const card of catalog.recipes) {
+    await page.goto(origin+'/legacy/'+encodeURIComponent(card.file));
+    assert.equal(await page.getByRole('group',{name:'Recipe actions'}).count(),1,card.file);
+    assert.ok(await page.locator('.essex-print-ingredients li').count(),card.file);
+    assert.ok(await page.locator('.essex-print-page ol li').count(),card.file);
+  }
+  await page.goto(origin+'/legacy/'+cookies);
+  await frameRecipe(page);
+  await page.screenshot({path:join(output,'after-recipe-desktop.png')});
+  const share=page.getByRole('button',{name:'Share',exact:true});
+  await share.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(()=>calls[0][0]),'share');
+  assert.equal(await page.evaluate(()=>calls[0][1].title),catalog.recipes.find(card=>card.file===cookies).name);
+  assert.equal(await page.evaluate(()=>calls[0][1].url),legacy+cookies);
+  await page.evaluate(()=>{window.shareCanceled=true});
+  await share.click();
+  assert.equal(await page.evaluate(()=>calls.length),1);
+  await page.evaluate(()=>{navigator.share=undefined});
+  await share.click();
+  assert.equal(await page.evaluate(()=>calls.at(-1)[1]),legacy+cookies);
+  await page.evaluate(()=>{window.copyDenied=true});
+  await page.getByRole('button',{name:'Copy Link',exact:true}).click();
+  assert.equal(await page.getByRole('textbox',{name:'Permanent recipe link'}).inputValue(),legacy+cookies);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getByRole('dialog').count(),0);
+  await page.goto(origin+'/custom/'+encodeURIComponent(fixtureFile));
+  await page.screenshot({path:join(output,'family-story-desktop.png')});
+  await page.getByRole('button',{name:'Copy Link',exact:true}).click();
+  assert.equal(await page.evaluate(()=>calls.at(-1)[1]),custom+encodeURIComponent(fixtureFile));
+  assert.equal(await page.evaluate(()=>window.unsafe),undefined);
+  assert.equal(await page.locator('.essex-story img').count(),0);
+  const print=page.getByRole('button',{name:'Print',exact:true});
+  await print.click();
+  const dialog=page.getByRole('dialog');
+  for (const label of ['Include recipe photo','Include family story','Include recipe link'])
+    assert.equal(await dialog.getByLabel(label).isChecked(),true);
+  await page.screenshot({path:join(output,'print-options-desktop.png')});
+  await dialog.getByRole('button',{name:'Cancel'}).click();
+  assert.equal(await page.evaluate(()=>calls.some(([kind])=>kind==='print')),false);
+  await print.click();
+  await dialog.getByRole('button',{name:'Print',exact:true}).click();
+  await page.waitForFunction(()=>window.calls.some(([kind])=>kind==='print'));
+  await page.pdf({path:join(output,'print-defaults.pdf'),preferCSSPageSize:true});
+  await print.click();
+  await dialog.getByLabel('Include recipe photo').uncheck();
+  await dialog.getByLabel('Include family story').uncheck();
+  assert.equal(await dialog.getByLabel('Include recipe link').isChecked(),true);
+  await dialog.getByRole('button',{name:'Print',exact:true}).click();
+  assert.equal(await page.locator('.essex-print-page img').count(),0);
+  assert.equal(await page.locator('.essex-print-page .essex-print-link').count(),1);
+  await page.pdf({path:join(output,'print-without-photo-and-story.pdf'),preferCSSPageSize:true});
+  await page.evaluate(()=>dispatchEvent(new Event('afterprint')));
+  assert.equal(await page.locator('.essex-print-page img').count(),1);
+  await print.click();
+  await dialog.getByLabel('Include recipe link').uncheck();
+  await dialog.getByRole('button',{name:'Print',exact:true}).click();
+  assert.equal(await page.locator('.essex-print-page .essex-print-link').count(),0);
+  assert.equal(await page.locator('.essex-print-page img').count(),1);
+  assert.ok(await page.locator('.essex-print-page').textContent().then(text=>text.includes(presentation.storyHeading)));
+  await page.goto(origin+'/custom/'+encodeURIComponent('Synthetic multipage recipe.html'));
+  for (const label of ['Personal notes','Cooking tips','Recipe history']) await page.getByRole('heading',{name:label}).waitFor();
+  assert.equal(await page.locator('.essex-print-page ol li').count(),65);
+  await page.pdf({path:join(output,'print-multipage.pdf'),preferCSSPageSize:true});
+  await page.goto(origin+'/preview/Texas_Sheet_Cake.html');
+  assert.equal(await page.getByRole('button',{name:'Copy Link',exact:true}).count(),0);
+  await page.getByRole('button',{name:'Print',exact:true}).click();
+  assert.equal(await page.getByRole('checkbox',{name:'Include recipe photo'}).count(),0);
+  assert.equal(await page.getByRole('checkbox',{name:'Include family story'}).count(),0);
+  assert.equal(await page.getByRole('checkbox',{name:'Include recipe link'}).count(),0);
+  const tablet=await browser.newPage({viewport:{width:768,height:1024}});
+  await tablet.goto(origin+'/legacy/'+cookies);
+  assert.equal(await tablet.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  if (baseline) {
+    await mobile.goto(origin+'/before/'+cookies);
+    await frameRecipe(mobile);
+    await mobile.screenshot({path:join(output,'before-recipe-mobile.png')});
+  }
+  await mobile.goto(origin+'/legacy/'+cookies);
+  await frameRecipe(mobile);
+  for (const control of await mobile.getByRole('group',{name:'Recipe actions'}).getByRole('button').all())
+    assert.ok((await control.boundingBox()).height>=44);
+  assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await mobile.screenshot({path:join(output,'after-recipe-mobile.png')});
+  await mobile.locator('.essex-footer').screenshot({path:join(output,'footer-mobile.png')});
+  await mobile.goto(origin+'/custom/'+encodeURIComponent(fixtureFile));
+  await mobile.screenshot({path:join(output,'family-story-mobile.png'),fullPage:true});
+  assert.deepEqual(errors,[]);
+  console.log('Phase 6 browser checks passed: catalog, all recipes, sharing, clipboard, print, family fixture, navigation and mobile layout.');
+  console.log('Review artifacts in '+output);
+} finally {
+  await browser.close();
+  await new Promise(resolveServer=>server.close(resolveServer));
+  if (process.env.ESSEX_REVIEW_OUTPUT) await rm(temp,{recursive:true,force:true});
+}

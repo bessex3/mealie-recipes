@@ -1,0 +1,92 @@
+.essex-footer {
+  box-sizing: border-box;
+  max-width: 1100px;
+  margin: 2rem auto 0;
+  padding: 1.75rem clamp(1rem, 4vw, 2rem);
+  border-top: 1px solid #ddd6ca;
+  color: #535a51;
+  font: .9375rem/1.55 system-ui, sans-serif;
+}
+.essex-footer-brand { margin: 0; color: #263d35; font: 1.45rem Georgia, serif; }
+.essex-tagline { margin: .5rem 0 .75rem; font: italic 1rem/1.5 Georgia, serif; }
+.essex-footer nav, .essex-footer-bottom, .essex-admin-links { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; align-items: baseline; }
+.essex-footer a { color: #263d35; }
+.essex-footer nav a { padding-block: .65rem; display: inline-block; }
+.essex-footer-bottom { border-top: 1px solid #ddd6ca; margin-top: .5rem; padding-top: .75rem; font-size: .875rem; }
+.essex-footer summary { cursor: pointer; min-height: 44px; padding-top: .45rem; }
+.essex-admin-links a { padding-block: .5rem; }
+.essex-footer [hidden] { display: none !important; }
+
+.essex-recipe-actions { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: 1rem 0; }
+.essex-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 44px;
+  padding: .55rem .85rem;
+  border: 1px solid #a8b5a7;
+  border-radius: .5rem;
+  background: #fff;
+  color: #263d35;
+  font: 600 .94rem/1.25 system-ui, sans-serif;
+  cursor: pointer;
+}
+.essex-action:hover { background: #e8eee5; }
+.essex-action svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.essex-action:focus-visible, .essex-dialog input:focus-visible, .essex-footer :focus-visible {
+  outline: 3px solid #8b5927;
+  outline-offset: 3px;
+}
+.essex-copy-feedback { color: #263d35; font: .875rem system-ui,sans-serif; }
+.essex-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.essex-subtitle { font: italic 1.25rem/1.35 Georgia, serif; margin: .35rem 0 .65rem; }
+.essex-contributor { font-size: .94rem; }
+.essex-story { padding: 1rem 1.25rem; margin: 1rem 0; border-inline-start: 3px solid #a98455; background: #f3eadc; color: #292e29; }
+.essex-story > h2 { margin-top: 0; font: 1.35rem Georgia, serif; }
+.essex-story > p:last-child { margin-bottom: 0; }
+.essex-dialog {
+  box-sizing: border-box;
+  width: min(30rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  background: #f8f5ef;
+  color: #263d35;
+  border: 1px solid #c9cec5;
+  border-radius: 12px;
+  padding: 1.5rem;
+  font: 1rem/1.45 system-ui,sans-serif;
+}
+.essex-dialog::backdrop { background: rgb(25 42 36 / .48); }
+.essex-dialog h2 { font: 1.5rem Georgia, serif; margin: 0 0 .75rem; }
+.essex-dialog label { display: flex; align-items: center; gap: .65rem; min-height: 44px; }
+.essex-dialog input[type=checkbox] { accent-color: #263d35; }
+.essex-dialog input[readonly] { box-sizing: border-box; display: block; min-width: 0; width: 100%; padding: .6rem; margin-bottom: .7rem; font: inherit; }
+.essex-dialog-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .5rem; margin-top: .75rem; }
+.essex-print-page { display: none; }
+@media print {
+  @page { size: letter; margin: .65in; }
+  html, body { display: block !important; height: auto !important; margin: 0 !important; padding: 0 !important; background: #fff !important; color: #000 !important; }
+  body.essex-print-ready > :not(.essex-print-page) { display: none !important; }
+  .essex-print-page {
+    display: block !important;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    color: #000;
+    background: #fff;
+    font: 11pt/1.45 Georgia, serif;
+  }
+  .essex-print-page h1 { font: 26pt/1.15 Georgia, serif; margin: .1in 0; color: #000; }
+  .essex-print-page h2 { font: bold 15pt/1.2 Georgia, serif; margin: .18in 0 .07in; color: #000; }
+  .essex-print-page h1, .essex-print-page h2 { break-after: avoid; }
+  .essex-print-page p { margin: .06in 0; orphans: 3; widows: 3; }
+  .essex-print-page .essex-print-brand { font: small-caps 12pt Georgia,serif; letter-spacing: .1em; border-bottom: 1px solid #aaa; padding-bottom: .08in; }
+  .essex-print-page ol, .essex-print-page ul { margin: 0; padding-left: .27in; }
+  .essex-print-page li { margin-bottom: .06in; }
+  .essex-print-page li.essex-print-step-heading { font-weight: bold; list-style: none; break-after: avoid; }
+  .essex-print-page .essex-print-ingredients { list-style: none; padding-left: 0; }
+  .essex-print-ingredients li::before { content: ''; display: inline-block; width: .11in; height: .11in; border: 1px solid; margin-right: .08in; }
+  .essex-print-page .essex-print-photo { display: block; width: auto; max-width: 100%; max-height: 2in; object-fit: contain; margin: .16in auto; break-inside: avoid; }
+  .essex-print-notes { white-space: pre-line; }
+  .essex-print-link { overflow-wrap: anywhere; }
+}
