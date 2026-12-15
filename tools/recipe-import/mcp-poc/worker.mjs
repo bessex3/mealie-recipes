@@ -1,6 +1,6 @@
 import { renderDraft } from '../render-draft.mjs';
 import { fixture, fixtureUrl } from './fixture.mjs';
-import { authorizeRequest, boundedParams, challenge, digest, json, now, oauthRoute, oauthStage } from './oauth.mjs';
+import { authorizeRequest, boundedParams, challenge, digest, json, now, oauthRoute, logFailure } from './oauth.mjs';
 
 const draftTtl = 14 * 86400;
 const approvalTtl = 86400;
@@ -90,10 +90,8 @@ class ToolError extends Error {}
 async function mcp(request, env, origin) {
   const owner = await authorizeRequest(request,env,origin);
   if (!owner) {
-    oauthStage('mcp.unauthorized');
     return json({ error:'unauthorized' },401,{'WWW-Authenticate':challenge(origin)});
   }
-  oauthStage('mcp.authenticated');
   if (request.method !== 'POST') return json({ error:'method_not_allowed' },405,{ Allow:'POST' });
   if (!request.headers.get('Content-Type')?.startsWith('application/json')) return json({error:'unsupported_media_type'},415);
   let message;
@@ -113,6 +111,7 @@ async function mcp(request, env, origin) {
         const result = await call(env.DB,owner,message.params?.name,message.params?.arguments);
         return reply({ content:[{type:'text',text:JSON.stringify(result)}], structuredContent:result });
       } catch (error) {
+        if (!(error instanceof ToolError)) logFailure('fixture_operation_failed');
         return reply({ isError:true,content:[{type:'text',text:error instanceof ToolError ? error.message : 'Fixture operation failed.'}] });
       }
     }
@@ -126,16 +125,13 @@ export default {
     if (!env.PUBLIC_ORIGIN || url.origin !== env.PUBLIC_ORIGIN) return json({error:'unknown_origin'},404);
     const originHeader=request.headers.get('Origin');
     if (originHeader && originHeader !== url.origin && originHeader !== 'https://chatgpt.com') {
-      oauthStage('request.origin_rejected');
       return json({error:'invalid_origin'},403);
     }
     try {
       if (url.pathname === '/mcp') return await mcp(request,env,url.origin);
       return await oauthRoute(request,env,url) ?? json({ error:'not_found' },404);
     } catch {
-      const stages = { '/authorize': 'authorize.exception', '/github/callback': 'callback.exception',
-        '/token': 'token.exception', '/mcp': 'mcp.exception' };
-      if (Object.hasOwn(stages, url.pathname)) oauthStage(stages[url.pathname]);
+      logFailure('request_failed');
       return json({ error:'request_failed' },400);
     }
   },
