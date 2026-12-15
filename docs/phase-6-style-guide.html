@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-essex-page="home">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 6.5 design system review</title>
+<link rel="stylesheet" href="assets/public-design.css">
+<link rel="stylesheet" href="assets/public-experience.css">
+<style>
+body { margin: 0; }
+.guide-section { margin-block: var(--essex-space-6); }
+.guide-samples { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap: var(--essex-space-4); }
+.guide-swatch { border: 1px solid var(--essex-border); border-radius: var(--essex-radius-panel); overflow: hidden; background: var(--essex-paper); }
+.guide-chip { display: block; height: 4rem; background: var(--sample); }
+.guide-caption { display: block; padding: var(--essex-space-3); }
+.guide-card { max-width: 24rem; }
+.guide-check { display: flex; align-items: center; gap: var(--essex-space-3); }
+</style>
+</head>
+<body>
+<header class="essex-site-header"><div class="essex-site-inner">
+  <small>OWNER VISUAL REVIEW</small><h1>Essex House Recipes</h1>
+  <p>Design system and component guide</p>
+</div></header>
+<main class="essex-catalog">
+  <section class="guide-section">
+    <h2>Palette in use</h2>
+    <div class="guide-samples">
+      <div class="guide-swatch"><span class="guide-chip" style="--sample:var(--essex-forest)"></span><span class="guide-caption">Forest Green<br>#263D35 · headers, footer, primary action</span></div>
+      <div class="guide-swatch"><span class="guide-chip" style="--sample:var(--essex-gold)"></span><span class="guide-caption">Warm Gold<br>#E3CFAB · tagline and dark-surface focus</span></div>
+      <div class="guide-swatch"><span class="guide-chip" style="--sample:var(--essex-cream)"></span><span class="guide-caption">Production Cream<br>#F8F5EF · page background</span></div>
+      <div class="guide-swatch"><span class="guide-chip" style="--sample:var(--essex-ink)"></span><span class="guide-caption">Body Ink<br>#292E29 · recipe and form text</span></div>
+    </div>
+  </section>
+  <section class="guide-section">
+    <h2>Palette proposals</h2>
+    <div class="guide-samples">
+      <div class="guide-swatch"><span class="guide-chip" style="--sample:#f5f2e9"></span><span class="guide-caption">Warm Cream #F5F2E9</span></div>
+      <div class="guide-swatch"><span class="guide-chip" style="--sample:#658b76"></span><span class="guide-caption">Sage Green #658B76</span></div>
+      <div class="guide-swatch"><span class="guide-chip" style="--sample:#52675d"></span><span class="guide-caption">Muted Forest #52675D</span></div>
+      <div class="guide-swatch"><span class="guide-chip" style="--sample:#d2d9d4"></span><span class="guide-caption">Soft Gray Green #D2D9D4</span></div>
+    </div>
+  </section>
+  <section class="guide-section">
+    <h2>Typography and recipe story</h2>
+    <h3>Georgia for headings</h3><p>System sans serif for recipe details and controls.</p>
+    <section class="essex-story"><h2>A family cookbook note</h2><p>Optional recipe stories sit beside the recipe in a warm, readable panel.</p></section>
+  </section>
+  <section class="guide-section">
+    <h2>Catalog controls and actions</h2>
+    <div class="controls"><input aria-label="Search example" placeholder="Search recipes…"><select aria-label="Category example"><option>All categories</option><option>Desserts</option></select></div>
+    <label class="guide-check"><input type="checkbox" checked><span>Ingredient checked</span></label>
+    <article class="card guide-card">
+      <div class="art" aria-hidden="true">🍽️</div>
+      <div class="content"><div class="tag">Desserts</div><h3>Texas Sheet Cake</h3><p class="desc">Legacy recipe card with the shared controls.</p>
+        <div class="actions"><a class="action primary" href="Texas_Sheet_Cake.html">View recipe</a><a class="action" href="index.html#recipe-library">Browse recipes</a></div>
+      </div>
+    </article>
+  </section>
+  <section class="guide-section"><h2>Print dialog</h2><button class="essex-action" type="button" id="show-dialog">Preview print options</button></section>
+  <dialog class="essex-dialog" id="guide-dialog" aria-labelledby="guide-dialog-title">
+    <h2 id="guide-dialog-title">Print recipe</h2>
+    <form method="dialog">
+      <label><input type="checkbox" checked>Include recipe photo</label>
+      <label><input type="checkbox" checked>Include family story</label>
+      <label><input type="checkbox" checked>Include recipe link</label>
+      <div class="essex-dialog-actions"><button class="essex-action">Close preview</button></div>
+    </form>
+  </dialog>
+  <script>
+    document.getElementById('show-dialog').addEventListener('click', () => document.getElementById('guide-dialog').showModal());
+  </script>
+</main>
+</body>
+</html>

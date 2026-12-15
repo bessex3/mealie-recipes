@@ -99,3 +99,19 @@ About copy remain part of visual acceptance.
 Phase 7 owns the authenticated administration landing page and any decision
 to consolidate the existing links. Phase 8 owns favorites and serving
 adjustment. Cooking mode, shopping lists and meal planning remain deferred.
+
+## Phase 6.5 visual consistency follow-up
+
+The Phase 6.5 candidate uses `assets/public-design.css` for shared public
+tokens and component styles. `docs/ESSEX-DESIGN-SYSTEM.md` records the
+palette comparison, component inventory, accessibility measurements and
+open decisions. The local component guide source is
+`docs/phase-6-style-guide.html`; the Pages build excludes it.
+
+Review evidence includes original production, Phase 6 before, and updated
+recipe and footer comparisons, the local guide, desktop/mobile previews and
+print PDFs. All 17 pages were checked in Chromium at desktop and mobile
+widths. The catalog remains identical to the original with eight managed
+photos. Website tests, importer tests in the separate checkout, and the
+workerd redirect regression were rerun. Owner approval is pending on the
+palette and light recipe canvas. No production release is authorized.

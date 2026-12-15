@@ -1,0 +1,110 @@
+:root {
+  --essex-forest: #263d35;
+  --essex-gold: #e3cfab;
+  --essex-cream: #f8f5ef;
+  --essex-ink: #292e29;
+  --essex-muted: #535a51;
+  --essex-paper: #fff;
+  --essex-border: #ddd6ca;
+  --essex-control-border: #79877c;
+  --essex-hover: #e8eee5;
+  --essex-active: #dce6d9;
+  --essex-focus: #8b5927;
+  --essex-story-bg: #f3eadc;
+  --essex-story-line: #a98455;
+  --essex-on-forest: #fff;
+  --essex-font: system-ui, sans-serif;
+  --essex-display: Georgia, serif;
+  --essex-space-1: .25rem;
+  --essex-space-2: .5rem;
+  --essex-space-3: .75rem;
+  --essex-space-4: 1rem;
+  --essex-space-5: 1.5rem;
+  --essex-space-6: 2rem;
+  --essex-gutter: clamp(1rem, 4vw, 2rem);
+  --essex-radius-control: .5rem;
+  --essex-radius-panel: .875rem;
+  --essex-touch: 44px;
+  --essex-library-width: 68.75rem;
+  --essex-recipe-width: 47rem;
+  --essex-prose-width: 42rem;
+  --essex-dialog-shadow: 0 12px 32px rgb(38 61 53 / .18);
+  --essex-focus-width: 3px;
+}
+
+@media screen {
+  [data-essex-page] *, [data-essex-page] *::before, [data-essex-page] *::after { box-sizing: border-box; }
+  [data-essex-page] body { margin: 0; background: var(--essex-cream); color: var(--essex-ink); font: 1rem/1.6 var(--essex-font); }
+  [data-essex-page] h1, [data-essex-page] h2, [data-essex-page] h3 { font-family: var(--essex-display); }
+  [data-essex-page] h1 { line-height: 1.15; }
+  [data-essex-page] :is(a,button,input,select,summary):focus-visible {
+    outline: var(--essex-focus-width) solid var(--essex-focus);
+    outline-offset: 3px;
+  }
+  [data-essex-page] :is(a,summary) { overflow-wrap: anywhere; }
+  [data-essex-page] input[type=checkbox] { accent-color: var(--essex-forest); width: 1.25rem; height: 1.25rem; flex: none; }
+  [data-essex-page] :is(label.check,.checklist label,label:has(> input[type=checkbox])) { min-height: var(--essex-touch); }
+  [data-essex-page] :is(label,li,.check):has(> input:checked) span { text-decoration: line-through; }
+
+  :is(.essex-site-header,[data-essex-page=recipe] header) { background: var(--essex-forest); color: var(--essex-on-forest); padding: var(--essex-space-6) var(--essex-gutter); }
+  :is(.essex-site-header,[data-essex-page=recipe] header) :is(a,small,.eyebrow) { color: var(--essex-gold); }
+  :is(.essex-site-header,[data-essex-page=recipe] header) :focus-visible { outline-color: var(--essex-gold); }
+  .essex-site-header h1 { font: clamp(2.25rem,7vw,4rem)/1.1 var(--essex-display); margin: var(--essex-space-3) 0; }
+  .essex-site-header p { max-width: 36rem; margin-bottom: 0; }
+  .essex-site-header small { letter-spacing: .2em; }
+  .essex-site-inner, [data-essex-page=home] main { box-sizing: border-box; max-width: var(--essex-library-width); margin: auto; }
+  [data-essex-page=home] main, [data-essex-page=about] main { padding: var(--essex-space-6) var(--essex-gutter); }
+  [data-essex-page=about] :is(main,.essex-site-inner) { max-width: var(--essex-prose-width); margin: auto; }
+  [data-essex-page=about] main a, [data-essex-page=recipe] main a { color: var(--essex-forest); }
+  [data-essex-page=recipe] main { max-width: var(--essex-recipe-width); }
+  [data-essex-page=recipe] main header a { color: var(--essex-gold); }
+  [data-essex-page=recipe] h1 { font-size: clamp(2rem,7vw,3rem); }
+  [data-essex-page=recipe] h2 { font-size: 1.5rem; }
+  [data-essex-page=recipe] h3 { color: inherit; }
+  [data-essex-page=recipe] :is(.step,.group) {
+    color: var(--essex-ink); background: var(--essex-paper);
+    border-color: var(--essex-border); border-radius: var(--essex-radius-panel);
+  }
+  [data-essex-page=recipe] .hint { color: var(--essex-muted); }
+  [data-essex-page=recipe] .check { border-bottom-color: var(--essex-border); }
+  [data-essex-page=recipe] footer:not(.essex-footer) a { color: var(--essex-forest); }
+  [data-essex-page=recipe] .step p { color: inherit; }
+  [data-essex-page=recipe] .step .number { color: var(--essex-forest); }
+  [data-essex-page=recipe] :is(.note,.tip) { color: var(--essex-ink); background: var(--essex-story-bg); border-inline-start-color: var(--essex-story-line); }
+  [data-essex-page=recipe] .pill { color: var(--essex-forest); background: var(--essex-hover); }
+  [data-essex-page=recipe] :is(.check,label):has(input:checked) span,
+  [data-essex-page=recipe] input:checked + span { color: var(--essex-muted); opacity: 1; }
+  [data-essex-page=recipe] .step:has(input:checked) { opacity: 1; background: var(--essex-hover); }
+  [data-essex-page=recipe] main label:has(input:checked) span { text-decoration: line-through; }
+  [data-essex-page=recipe] footer:not(.essex-footer) { color: var(--essex-muted); }
+
+  .essex-catalog h2 { font: 2rem var(--essex-display); margin: 0 0 var(--essex-space-4); }
+  .essex-catalog .controls { display: flex; flex-wrap: wrap; gap: var(--essex-space-3); margin-bottom: var(--essex-space-5); }
+  .essex-catalog .controls input { flex: 1 1 12rem; min-width: 0; }
+  .essex-catalog :is(input,select) { box-sizing: border-box; min-height: var(--essex-touch); max-width: 100%; font: inherit; padding: var(--essex-space-3); color: var(--essex-ink); background: var(--essex-paper); border: 1px solid var(--essex-control-border); border-radius: var(--essex-radius-control); }
+  .essex-catalog .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18.125rem),1fr)); gap: var(--essex-space-5); }
+  .essex-catalog .card { background: var(--essex-paper); border: 1px solid var(--essex-border); border-radius: var(--essex-radius-panel); overflow: hidden; display: flex; flex-direction: column; }
+  .essex-catalog .art { height: 125px; background: #e9dfcd; display: grid; place-items: center; font-size: 3rem; }
+  .essex-catalog .art img { width: 100%; height: 125px; display: block; object-fit: cover; }
+  .essex-catalog .card:nth-child(3n+2) .art { background: #e6eadd; }
+  .essex-catalog .card:nth-child(3n+3) .art { background: #eddfd9; }
+  .essex-catalog .content { padding: var(--essex-space-5); flex: 1; display: flex; flex-direction: column; }
+  .essex-catalog .tag { font-size: .75rem; text-transform: uppercase; letter-spacing: .12em; color: var(--essex-muted); font-weight: 700; }
+  .essex-catalog h3 { font: 1.625rem var(--essex-display); margin: var(--essex-space-2) 0; }
+  .essex-catalog .desc { color: var(--essex-muted); flex: 1; }
+  .essex-catalog .actions { display: grid; gap: var(--essex-space-2); margin-top: var(--essex-space-3); }
+  .essex-catalog :is(.meta,.note) { color: var(--essex-muted); font-size: .875rem; }
+
+  .essex-action, .essex-catalog :is(button,a.action), [data-essex-page=recipe] main button {
+    box-sizing: border-box; min-height: var(--essex-touch); padding: .55rem .85rem;
+    border: 1px solid var(--essex-control-border); border-radius: var(--essex-radius-control);
+    background: var(--essex-paper); color: var(--essex-forest);
+    font: 600 .94rem/1.25 var(--essex-font); text-align: center; text-decoration: none; cursor: pointer;
+  }
+  :is(.essex-action,.essex-catalog button,.essex-catalog a.action,[data-essex-page=recipe] main button):hover { background: var(--essex-hover); }
+  :is(.essex-action,.essex-catalog button,.essex-catalog a.action,[data-essex-page=recipe] main button):active { background: var(--essex-active); }
+  :is(.essex-action,.essex-catalog button,[data-essex-page=recipe] main button):disabled { color: var(--essex-muted); background: var(--essex-cream); cursor: default; }
+  .essex-catalog a.action.primary { display: grid; place-items: center; color: var(--essex-on-forest); background: var(--essex-forest); border-color: var(--essex-forest); }
+  .essex-catalog a.action.primary:hover { background: #344c41; }
+  .essex-catalog a.action.primary:active { background: #1d3028; }
+}

@@ -15,7 +15,8 @@ const footer = `<footer class="essex-footer">
 
 export function publicExperience(html, { file, recipe }) {
   const filename = encodeURIComponent(file);
-  const assets = '<link rel="stylesheet" href="assets/public-experience.css">' +
+  const type = recipe ? 'recipe' : file === 'index.html' ? 'home' : 'about';
+  const assets = '<link rel="stylesheet" href="assets/public-design.css">' + '<link rel="stylesheet" href="assets/public-experience.css">' +
     '<script src="assets/public-recipe-config.js" defer></script>' +
     '<script src="assets/photo-admin-config.js" defer></script>' +
     '<script src="assets/public-experience.js" defer></script>';
@@ -23,6 +24,6 @@ export function publicExperience(html, { file, recipe }) {
     ? html.replace(/<footer>.*?<\/footer>/s, '').replace('<h2>Recipe library</h2>', '<h2 id="recipe-library">Recipe library</h2>')
       .replace(/<script src="assets\/(?:photo-admin-config|public-recipe-config|recipe-catalog)\.js[^"]*" defer><\/script>/g, '')
     : html;
-  return page.replace(/<\/head>/i, assets + '</head>').replace(/<\/body>/i,
+  return page.replace(/<html\b/i, '<html data-essex-page="' + type + '"').replace(/<\/head>/i, assets + '</head>').replace(/<\/body>/i,
     (recipe ? `<div data-essex-recipe-file="${filename}" hidden></div>` : '') + footer + (file === 'index.html' ? '<script src="assets/recipe-catalog.js" defer></script>' : '') + '</body>');
 }

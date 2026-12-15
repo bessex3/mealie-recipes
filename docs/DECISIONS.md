@@ -20,3 +20,9 @@ requires owner approval before release. Favorites, serving adjustment,
 cooking mode, shopping lists and meal planning remain deferred. Secure
 publishing, importer production release and refresh acceptance remain
 in their own workstreams.
+
+Phase 6.5 centralizes public screen styling while retaining the original
+catalog cream, Forest Green, shared Georgia headings and system text.
+The centered forest footer uses the approved gold italic tagline.
+Proposed owner-concept cream, sage, muted forest and gray-green values
+are available as swatches for approval. See [design standards and decisions](ESSEX-DESIGN-SYSTEM.md).

@@ -104,7 +104,8 @@
   const url = publicUrl(marker.dataset.essexRecipeFile);
   const heading = document.querySelector('h1');
   const ingredients = [...document.querySelectorAll('h2')].find(node => node.textContent.trim() === 'Ingredients');
-  const anchor = ingredients?.parentElement.matches('section') ? ingredients.parentElement : ingredients;
+  const section = ingredients?.parentElement;
+  const anchor = section?.matches('section, .toolbar') ? section : ingredients;
   if (subtitle) heading.after(create('p', subtitle, 'essex-subtitle'));
   const bar = create('div', '', 'essex-recipe-actions');
   bar.setAttribute('role', 'group');

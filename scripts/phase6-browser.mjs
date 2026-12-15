@@ -16,6 +16,7 @@ const baseline = process.env.ESSEX_BASELINE;
 const legacy = 'https://bessex3.github.io/mealie-recipes/';
 const custom = 'https://recipes.essextech.dev/';
 const roots = {};
+const phase6 = process.env.ESSEX_PHASE6_BEFORE;
 for (const [path, base] of [['legacy',legacy],['custom',custom],['preview','']]) {
   roots[path] = join(temp,path);
   execFileSync(process.execPath,['scripts/build-recipe-catalog.mjs',roots[path]],{
@@ -56,6 +57,8 @@ for (const root of Object.values(roots).filter(path => path !== baseline)) {
     scriptJson({kind:'personal',notes:'Personal note fixture',tips:'Cooking tip fixture',history:'History fixture'}));
   await writeFile(join(root,longFile),publicExperience(long,{file:longFile,recipe:true}));
 }
+await writeFile(join(roots.legacy,'style-guide.html'), await readFile('docs/phase-6-style-guide.html'));
+if (phase6) roots.phase6 = phase6;
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.css':'text/css','.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png'};
 const server = createServer(async (req,res)=>{
   const [,realm,...segments]=new URL(req.url,'http://localhost').pathname.split('/');
@@ -100,6 +103,20 @@ try {
     await page.locator('#recipes .card').first().waitFor();
     await page.screenshot({path:join(output,'before-home-desktop.png')});
   }
+  if (phase6) {
+    await page.goto(origin+'/phase6/'+cookies);
+    await frameRecipe(page);
+    await page.screenshot({path:join(output,'phase-6-before-design-recipe.png')});
+    await page.locator('.essex-footer').screenshot({path:join(output,'phase-6-before-design-footer.png')});
+    await page.goto(origin+'/phase6/Dirty_Tacos_Blackstone_Mobile.html');
+    await page.screenshot({path:join(output,'phase-6-before-dirty-tacos.png')});
+  }
+  await page.goto(origin+'/legacy/style-guide.html');
+  await page.screenshot({path:join(output,'design-style-guide.png'),fullPage:true});
+  await page.getByRole('button',{name:'Preview print options'}).click();
+  await page.getByRole('dialog').screenshot({path:join(output,'design-style-guide-dialog.png')});
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getByRole('dialog').count(),0);
   await page.goto(origin+'/legacy/');
   await page.locator('#recipes .card').first().waitFor();
   assert.equal(await page.locator('#recipes .card').count(),17);
@@ -120,12 +137,22 @@ try {
   for (const card of catalog.recipes) {
     await page.goto(origin+'/legacy/'+encodeURIComponent(card.file));
     assert.equal(await page.getByRole('group',{name:'Recipe actions'}).count(),1,card.file);
+    assert.equal(await page.locator('.toolbar .essex-recipe-actions').count(),0,card.file);
+    assert.equal(await page.locator('body').evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(248, 245, 239)',card.file);
     assert.ok(await page.locator('.essex-print-ingredients li').count(),card.file);
     assert.ok(await page.locator('.essex-print-page ol li').count(),card.file);
+    assert.equal(await page.locator('.essex-footer').evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(38, 61, 53)',card.file);
+    assert.equal(await page.locator('.essex-tagline').evaluate(node=>getComputedStyle(node).color),'rgb(227, 207, 171)',card.file);
   }
+  await page.goto(origin+'/legacy/Dirty_Tacos_Blackstone_Mobile.html');
+  await page.screenshot({path:join(output,'after-dirty-tacos.png')});
   await page.goto(origin+'/legacy/'+cookies);
   await frameRecipe(page);
   await page.screenshot({path:join(output,'after-recipe-desktop.png')});
+  await page.locator('.essex-footer').screenshot({path:join(output,'after-footer-desktop.png')});
+  const sharedHeading = await page.locator('h1').first().evaluate(node=>getComputedStyle(node).fontFamily);
+  assert.match(sharedHeading,/Georgia/);
+  await frameRecipe(page);
   const share=page.getByRole('button',{name:'Share',exact:true});
   await share.focus();
   await page.keyboard.press('Enter');
@@ -190,11 +217,17 @@ try {
   const tablet=await browser.newPage({viewport:{width:768,height:1024}});
   await tablet.goto(origin+'/legacy/'+cookies);
   assert.equal(await tablet.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await tablet.goto(origin+'/legacy/style-guide.html');
+  assert.equal(await tablet.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   if (baseline) {
     await mobile.goto(origin+'/before/'+cookies);
     await frameRecipe(mobile);
     await mobile.screenshot({path:join(output,'before-recipe-mobile.png')});
+  }
+  for (const card of catalog.recipes) {
+    await mobile.goto(origin+'/legacy/'+encodeURIComponent(card.file));
+    assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,card.file);
   }
   await mobile.goto(origin+'/legacy/'+cookies);
   await frameRecipe(mobile);
