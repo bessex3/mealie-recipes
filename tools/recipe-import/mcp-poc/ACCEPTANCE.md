@@ -155,3 +155,29 @@ the cookie recipe HTML, one JPG and the photo index. Its Pages run succeeded,
 and the indexed image returned HTTPS 200 with image/jpeg at the custom
 domain. The live public-base asset still reported the legacy address during
 this check. No Photo Admin, DNS, production or Actions settings were changed.
+
+### OAuth diagnostic cleanup — 2026-12-15
+
+Deployed logging-only source commit `f993bf2` to the isolated fixture Worker
+as version `53867a07-07fa-4dd1-ab0a-6041d0e7b5a0`. All 24 importer tests,
+7 fixture tests, and the separate workerd redirect regression passed.
+Wrangler deployed with `--keep-vars`. The deployment retained the fixture
+D1 binding, public origin, OAuth redirect binding, four OAuth secret
+bindings, fetch redirect compatibility flag, and existing cleanup schedule.
+No migrations or draft mutations were run.
+
+The Worker emits fixed final OAuth rejection categories, numeric upstream
+HTTP statuses on rejection (including throttling), and fixed request or
+unexpected fixture-operation failure categories. It no longer emits
+per-stage traces or routine MCP authentication successes and rejections.
+Application logs omit request details, credentials, OAuth material,
+identity data, and recipe contents.
+
+An unauthenticated MCP request returned HTTP 401. One authenticated read
+through the existing private ChatGPT connection returned the revised
+Lemon Rice draft with its approval still valid. No connection problems
+were observed. The connector does not expose Worker CPU per tool call.
+The previously recorded aggregate timing cannot separate authenticated
+reads from writes. No benchmark draft was created without usable
+per-call telemetry. The fixture remains conditionally accepted pending
+separate authenticated read and write CPU measurements.
