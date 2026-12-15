@@ -16,7 +16,7 @@
 .essex-footer a:hover { color: var(--essex-gold); }
 .essex-footer :is(a,summary):focus-visible { outline-color: var(--essex-gold); }
 .essex-footer nav a { display: inline-grid; align-items: center; min-height: var(--essex-touch); }
-.essex-footer-bottom { max-width: var(--essex-library-width); margin: var(--essex-space-2) auto 0; border-top: 1px solid rgb(227 207 171 / .45); padding-top: var(--essex-space-3); font-size: .875rem; }
+.essex-footer-bottom { max-width: var(--essex-library-width); margin: var(--essex-space-2) auto 0; border-top: 1px solid var(--essex-muted-forest); padding-top: var(--essex-space-3); font-size: .875rem; }
 .essex-footer summary { cursor: pointer; min-height: var(--essex-touch); display: list-item; align-content: center; }
 .essex-admin-links a { padding-block: var(--essex-space-2); }
 .essex-footer [hidden] { display: none !important; }

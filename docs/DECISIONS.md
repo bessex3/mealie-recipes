@@ -26,3 +26,17 @@ catalog cream, Forest Green, shared Georgia headings and system text.
 The centered forest footer uses the approved gold italic tagline.
 Proposed owner-concept cream, sage, muted forest and gray-green values
 are available as swatches for approval. See [design standards and decisions](ESSEX-DESIGN-SYSTEM.md).
+
+## Final Phase 6.5 owner decisions
+
+- Approved Warm Cream `#F5F2E9` as the shared canvas, the light recipe
+  theme, the supporting colors with WCAG restrictions, and a single
+  branded forest header on all recipe pages.
+- Retain the centered forest footer and the gold italic tagline. Keep
+  existing management links under the secondary Admin disclosure.
+- Use the approved personal About copy and defer any family photograph.
+- The shared design system is mandatory for public pages and future
+  administration. Existing and future imported recipes inherit it
+  from the public build. Standalone drafts and print preserve their
+  separate use cases.
+- Production release remains gated on separate explicit approval.

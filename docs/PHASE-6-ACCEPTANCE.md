@@ -93,25 +93,54 @@ D1 and the importer checkout were outside the change. The existing
 trusted URL configuration controls shared links. Coordinate any domain-base
 change separately. Photo Admin was checked through its existing unit test
 and footer link. An authenticated production photo write was outside this
-test. Native sharing and printing on the owner's phone and approval of the
-About copy remain part of visual acceptance.
+test. Native sharing and printing on the owner's phone remain part of visual acceptance.
 
 Phase 7 owns the authenticated administration landing page and any decision
 to consolidate the existing links. Phase 8 owns favorites and serving
 adjustment. Cooking mode, shopping lists and meal planning remain deferred.
 
-## Phase 6.5 visual consistency follow-up
+## Final Phase 6.5 acceptance
 
-The Phase 6.5 candidate uses `assets/public-design.css` for shared public
-tokens and component styles. `docs/ESSEX-DESIGN-SYSTEM.md` records the
-palette comparison, component inventory, accessibility measurements and
-open decisions. The local component guide source is
-`docs/phase-6-style-guide.html`; the Pages build excludes it.
+Production reference is `db127628`, original Phase 6 is `d515944`,
+and the previous visual candidate is `aab24ae`. The final revision is
+on `dev/essex-house-recipes-phase-6`; the package manifest gives its SHA.
 
-Review evidence includes original production, Phase 6 before, and updated
-recipe and footer comparisons, the local guide, desktop/mobile previews and
-print PDFs. All 17 pages were checked in Chromium at desktop and mobile
-widths. The catalog remains identical to the original with eight managed
-photos. Website tests, importer tests in the separate checkout, and the
-workerd redirect regression were rerun. Owner approval is pending on the
-palette and light recipe canvas. No production release is authorized.
+The final build uses the owner-approved Warm Cream canvas and branded
+Forest Green header on all 17 recipes, including legacy pages. The
+centered footer and gold italic tagline are preserved. The About page
+uses the exact approved owner copy. The catalog still contains 17
+recipes, eight managed photos and nine Blackstone recipes. Raw recipe
+sources were unchanged and transformed recipe JSON-LD and checkbox and
+image counts were verified. The generated public version of a future
+standalone import automatically receives the same design.
+
+| Test | Result |
+| --- | --- |
+| Website, catalog and Photo Admin URL unit tests | 9 passed |
+| Importer, fixture and foundation regressions at `84df4de` | 46 passed |
+| workerd redirect regression | Passed |
+| Chromium desktop and mobile, plus representative tablet views | Passed. All recipes checked for a single branded header, light canvas, footer, actions, checklists and mobile overflow |
+| Sharing, clipboard and printing | Passed browser simulations and representative PDF checks. US Letter sample PDFs span one, one and three pages |
+| Physical Android/iOS native share and print | Pending owner review |
+
+Measured WCAG relative luminance contrast:
+
+| Pair | Ratio |
+| --- | --- |
+| White header text on Forest Green | 11.66:1 |
+| Warm Gold tagline and dark focus on Forest Green | 7.65:1 |
+| Body Ink on Warm Cream | 12.37:1 |
+| Control Border on white and Warm Cream | 3.77:1 and 3.37:1 |
+| Forest Green on hover and pressed fills | 9.88:1 and 9.08:1 |
+| Light-surface focus outline on Warm Cream | 5.28:1 |
+| Disabled text on Warm Cream | 6.36:1 |
+| Soft Gray Green on Forest Green | 8.11:1 |
+| White on Sage, and Warm Gold on Warm Cream | 3.81:1 and 1.36:1. Excluded for standard text |
+
+The preview uses the existing trusted custom-domain URL for copy/share.
+Those actions reference public recipe URLs while navigation in the preview
+stays relative. The preview has no unpublished family fixture. Photo Admin
+remains an existing external production link under Admin. Avoid using it
+for a preview test write.
+
+GO for owner acceptance. Separate approval is required for release.
