@@ -40,3 +40,14 @@ are available as swatches for approval. See [design standards and decisions](ESS
   from the public build. Standalone drafts and print preserve their
   separate use cases.
 - Production release remains gated on separate explicit approval.
+
+## Phase 6.5 recipe component consistency
+
+- Use shared numbered instruction cards in the public screen renderer for
+  all recipe pages. Preserve authored text, order and grouping, all existing
+  checkbox nodes and reset behavior, and the compact numbered print layout.
+- Keep recipe details and attribution as supplied. Omit absent optional
+  content. The existing importer output inherits the recipe treatment through
+  the public screen renderer.
+- The step completion, progress and reset prototype is for owner review in
+  the style guide. Adding these controls to recipe pages requires approval.

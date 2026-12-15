@@ -50,7 +50,7 @@ for (const root of Object.values(roots).filter(path => path !== baseline)) {
     '<style>body{font:16px system-ui;background:#f8f5ef;color:#263d35;margin:0}main{max-width:42rem;margin:auto;padding:1.25rem}h1{font:clamp(28px,6vw,48px) Georgia}img{max-width:100%;max-height:250px;object-fit:cover}</style>' +
     '<script type="application/ld+json">'+scriptJson(recipe)+'</script><script type="application/json" id="essex-recipe-presentation">'+
     scriptJson({...presentation,kind:'family'})+'</script></head><body><main><h1>'+presentation.title.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</h1><figure><img alt="Synthetic photo layout sample" src="'+syntheticPhoto+'"></figure>' +
-    '<h2>Ingredients</h2><label><input type="checkbox">Synthetic test ingredient</label><h2>Instructions</h2><p>Synthetic layout fixture.</p></main></body></html>';
+    '<h2>Ingredients</h2><label><input type="checkbox">Synthetic test ingredient</label><section><h2>Instructions</h2><ol><li><label><input type="checkbox"><span>Synthetic layout fixture.</span></label></li></ol></section></main></body></html>';
   await writeFile(join(root,fixtureFile),publicExperience(html,{file:fixtureFile,recipe:true}));
   const longFile = 'Synthetic multipage recipe.html';
   const longRecipe = {...recipe,name:'Synthetic multipage recipe',
@@ -114,6 +114,12 @@ try {
     await page.screenshot({path:join(output,'phase-6-before-dirty-tacos.png')});
   }
   await page.goto(origin+'/legacy/style-guide.html');
+  const checklist = page.locator('#guide-checklist');
+  await checklist.getByRole('checkbox').first().check();
+  await checklist.getByText('1 of 2 steps complete').waitFor();
+  await checklist.screenshot({path:join(output,'step-controls-proposal.png')});
+  await checklist.getByRole('button',{name:'Reset steps'}).click();
+  await checklist.getByText('0 of 2 steps complete').waitFor();
   await page.screenshot({path:join(output,'design-style-guide.png'),fullPage:true});
   await page.getByRole('button',{name:'Preview print options'}).click();
   await page.getByRole('dialog').screenshot({path:join(output,'design-style-guide-dialog.png')});
@@ -139,6 +145,33 @@ try {
   await page.locator('.essex-footer summary').click();
   assert.equal(await page.getByRole('link',{name:'Manage photos'}).isVisible(),true);
   await page.screenshot({path:join(output,'after-home-desktop.png'),fullPage:true});
+  const instructionsDir = join(output,'instructions');
+  await mkdir(instructionsDir,{recursive:true});
+  const componentAudit = [];
+  const legacyPage = phase6 && await browser.newPage({viewport:{width:1280,height:1000}});
+  const instructionHeading = target => target.getByRole('heading',{level:2,name:/^(instructions|cooking steps)$/i}).first();
+  async function instructionEvidence(target, file) {
+    await target.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all([...document.images].map(image=>image.decode().catch(()=>{})));
+      window.scrollTo(0,0);
+    });
+    const titleBox = await instructionHeading(target).boundingBox();
+    const lastBox = await target.locator('.essex-instruction-card').last().boundingBox();
+    const width = target.viewportSize().width;
+    await target.screenshot({path:join(instructionsDir,file),fullPage:true,clip:{
+      x:0,y:Math.floor(titleBox.y),width,height:Math.ceil(lastBox.y+lastBox.height-titleBox.y+12)
+    }});
+  }
+  async function authoredContent(target) {
+    return target.locator('main').evaluate(main => {
+      const clone = main.cloneNode(true);
+      clone.querySelectorAll('.essex-instruction-number').forEach(node=>node.remove());
+      return {text:clone.textContent, links:[...clone.querySelectorAll('a')].map(a=>a.getAttribute('href')),
+        photos:[...clone.querySelectorAll('img')].map(image=>image.getAttribute('src')),
+        controls:clone.querySelectorAll('input[type=checkbox]').length};
+    });
+  }
   for (const [index,card] of catalog.recipes.entries()) {
     await page.goto(origin+'/legacy/'+encodeURIComponent(card.file));
     assert.equal(await page.getByRole('group',{name:'Recipe actions'}).count(),1,card.file);
@@ -147,12 +180,61 @@ try {
     const header=page.locator('body > header.essex-recipe-header');
     assert.equal(await page.locator('header').count(),1,card.file);
     assert.equal(await header.locator('h1').count(),1,card.file);
+    assert.equal(await header.getByRole('navigation',{name:'Primary navigation'}).count(),1,card.file);
+    assert.equal(await page.getByRole('navigation',{name:'Footer navigation'}).count(),1,card.file);
+    assert.equal(await page.getByRole('heading',{name:'Ingredients',exact:true}).count(),1,card.file);
+    assert.equal(await page.getByRole('heading',{level:2,name:/^(instructions|cooking steps)$/i}).count(),1,card.file);
     assert.equal(await header.evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(38, 61, 53)',card.file);
     assert.equal(await header.locator('.essex-header-brand').evaluate(node=>getComputedStyle(node).color),'rgb(255, 255, 255)',card.file);
     assert.equal(await page.locator('head style').count(),0,card.file);
     assert.equal(await page.locator('link[href="assets/public-design.css"]').count(),1,card.file);
     for (const name of ['Share','Print','Copy Link'])
       assert.ok(await page.getByRole('group',{name:'Recipe actions'}).getByRole('button',{name,exact:true}).isVisible(),card.file);
+    const cards = page.locator('.essex-instruction-card');
+    const expected = await page.evaluate(() => {
+      const linked = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent);
+      const count = entries => [entries].flat().reduce((sum, entry) =>
+        sum + (entry?.itemListElement ? count(entry.itemListElement) : 1),0);
+      return count(linked.recipeInstructions);
+    });
+    assert.equal(await cards.count(),expected,card.file);
+    const numbers = await cards.locator('.essex-instruction-number').allTextContents();
+    assert.deepEqual(numbers,Array.from({length:numbers.length},(_,i)=>'Step '+(i+1)),card.file);
+    const style = await cards.first().evaluate(node=>{
+      const css=getComputedStyle(node);
+      return [css.backgroundColor,css.borderTopColor,css.borderRadius,css.color,
+        getComputedStyle(node.firstElementChild).color];
+    });
+    assert.deepEqual(style,['rgb(255, 255, 255)','rgb(221, 214, 202)','14px','rgb(41, 46, 41)','rgb(38, 61, 53)'],card.file);
+    if (legacyPage) {
+      await legacyPage.goto(origin+'/phase6/'+encodeURIComponent(card.file));
+      assert.deepEqual(await authoredContent(page),await authoredContent(legacyPage),card.file);
+      if (['Dirty_Tacos_Blackstone_Mobile.html','Texas_Sheet_Cake.html','Beef_Tips_And_Gravy_With_Butter_Parsley_Rice.html'].includes(card.file)) {
+        await instructionHeading(legacyPage).evaluate(node=>node.scrollIntoView());
+        await legacyPage.screenshot({path:join(instructionsDir,'before-'+card.file.replace('.html','.png'))});
+      }
+    }
+    componentAudit.push({file:card.file,cards:numbers.length,structuredSteps:expected,
+      ...await page.locator('main').evaluate(main=>({
+        sections:[...main.querySelectorAll('h2')].map(h=>h.textContent.trim()),
+        instructionGroups:[...main.querySelectorAll('.essex-instruction-group > h3')].map(h=>h.textContent.trim()),
+        header:[...document.querySelectorAll('.essex-recipe-header :is(h1,.sub,.essex-subtitle,.meta,.stats,p)')].map(el=>el.textContent.trim()),
+        metadata:(main.querySelector(':scope > dl, :scope > .meta')?.textContent.trim() ?? ''),
+        photos:[...main.querySelectorAll('img')].map(image=>image.getAttribute('src')),
+        ingredientCheckboxes:[...main.querySelectorAll('input[type=checkbox]')].filter(box=>!box.closest('.essex-instruction-card')).length,
+        instructionCheckboxes:main.querySelectorAll('.essex-instruction-card input[type=checkbox]').length,
+        authoredSources:[...main.querySelectorAll('a[href^="https:"]')].map(a=>a.getAttribute('href'))
+      }))});
+    const stepCheck = cards.locator('input[type=checkbox]').first();
+    if (await stepCheck.count()) {
+      await stepCheck.check();
+      assert.equal(await stepCheck.isChecked(),true,card.file);
+      const reset = page.getByRole('button',{name:'Reset checks',exact:true});
+      if (await reset.count()) await reset.click();
+      else await stepCheck.uncheck();
+      assert.equal(await stepCheck.isChecked(),false,card.file);
+    }
+    await instructionEvidence(page,card.file.replace('.html','-desktop.png'));
     const ingredient=page.locator('main input[type="checkbox"]').first();
     const initial=await ingredient.isChecked();
     await ingredient.click();
@@ -166,6 +248,7 @@ try {
     assert.equal(await page.locator('.essex-footer').evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(38, 61, 53)',card.file);
     assert.equal(await page.locator('.essex-tagline').evaluate(node=>getComputedStyle(node).color),'rgb(227, 207, 171)',card.file);
   }
+  await writeFile(join(output,'component-audit.json'),JSON.stringify(componentAudit,null,2)+'\n');
   await writeFile(join(sheet,'recipes.json'),JSON.stringify(catalog.recipes.map(card=>card.name)));
   await page.goto(origin+'/legacy/Dirty_Tacos_Blackstone_Mobile.html');
   await page.screenshot({path:join(output,'after-dirty-tacos.png')});
@@ -196,6 +279,8 @@ try {
   assert.equal(await page.getByRole('dialog').count(),0);
   await page.goto(origin+'/custom/'+encodeURIComponent(fixtureFile));
   await page.screenshot({path:join(output,'family-story-desktop.png')});
+  assert.equal(await page.locator('.essex-instruction-card').count(),1);
+  assert.match(await page.locator('.essex-instruction-card').textContent(),/Synthetic layout fixture/);
   await page.getByRole('button',{name:'Copy Link',exact:true}).click();
   assert.equal(await page.evaluate(()=>calls.at(-1)[1]),custom+encodeURIComponent(fixtureFile));
   assert.equal(await page.evaluate(()=>window.unsafe),undefined);
@@ -252,6 +337,7 @@ try {
   for (const card of catalog.recipes) {
     await mobile.goto(origin+'/legacy/'+encodeURIComponent(card.file));
     assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,card.file);
+    await instructionEvidence(mobile,card.file.replace('.html','-mobile.png'));
   }
   await mobile.goto(origin+'/legacy/about.html');
   await mobile.screenshot({path:join(output,'about-mobile.png'),fullPage:true});

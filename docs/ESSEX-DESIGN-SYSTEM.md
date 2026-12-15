@@ -91,3 +91,28 @@ regressions verify the shared header and stylesheet, removal of legacy
 styles, structured-data preservation and recipe content controls. The
 browser suite checks the applied design on desktop and narrow viewports.
 Physical-device review and production release are separate checkpoints.
+
+## Recipe structure
+
+Use one branded title and navigation, the authored subtitle when available,
+and a recipe photo near the top of the content when supplied. Use the shared
+action bar before the ingredients. Show only supplied time, yield, and
+serving information. Preserve the author's distinctions among active,
+preparation, cooking, baking, and total time. Apply the checklist treatment
+to authored ingredient controls and keep existing group headings.
+
+The shared public renderer recognizes the existing instructions heading,
+ordered lists (including grouped lists), and legacy step cards. Each authored
+step gets a white panel with a Warm Border, 14 px radius, Forest Green step
+label, Body Ink content and shared spacing. Number continuously across
+the recipe and preserve authored group headings, step titles, markup,
+links, and checkbox nodes. Future imports inherit this treatment through
+their ordered-list output. The original list or card content is readable
+even when the enhancement cannot run.
+
+Use optional story, tip and note treatments only when corresponding authored
+content exists. Keep contributor and creator attribution and original source
+links with the relevant authored content. Use the shared footer. The neutral
+print layout remains independently generated from Recipe JSON-LD in compact
+numbered cookbook form. The component guide contains the proposed progress
+and reset interface for separate review.

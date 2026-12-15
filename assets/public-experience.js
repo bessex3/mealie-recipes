@@ -85,8 +85,43 @@
     photoAdmin.href = window.essexPhotoAdmin;
     photoAdmin.hidden = false;
   }
+  // Decorate the authored steps in place so checklist controls and legacy reset
+  // handlers keep their original nodes. The separate print layout uses JSON-LD.
+  function decorateInstructions() {
+    const heading = [...document.querySelectorAll('main h2')]
+      .find(node => /^(instructions|cooking steps)$/i.test(node.textContent.trim()));
+    if (!heading) return;
+    function decorateList(list) {
+      list.classList.add('essex-instruction-list');
+      list.setAttribute('role', 'list');
+      for (const item of list.children) {
+        if (!item.matches('li')) continue;
+        const sublists = [...item.children].filter(node => node.matches('ol'));
+        if (sublists.length) {
+          item.classList.add('essex-instruction-group');
+          sublists.forEach(decorateList);
+        } else {
+          decorateStep(item);
+        }
+      }
+    }
+    let number = 0;
+    function decorateStep(step) {
+      step.classList.add('essex-instruction-card');
+      const oldNumber = step.querySelector(':scope > .number');
+      if (oldNumber) oldNumber.hidden = true;
+      step.prepend(create('span', 'Step ' + ++number, 'essex-instruction-number'));
+    }
+    for (let node = heading.nextElementSibling; node; node = node.nextElementSibling) {
+      if (node.matches('h2, section:not(.step), aside, footer')) break;
+      if (node.matches('ol')) decorateList(node);
+      if (node.matches('.step')) decorateStep(node);
+    }
+  }
+
   const marker = document.querySelector('[data-essex-recipe-file]');
   if (!marker) return;
+  decorateInstructions();
   let recipe;
   let presentation;
   try { recipe = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent); }
