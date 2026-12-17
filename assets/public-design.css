@@ -69,11 +69,32 @@
   .essex-site-header :is(.sub, p:not(.essex-tagline)) { color: var(--essex-soft-gray-green); }
   .essex-site-header .essex-tagline { color: var(--essex-gold); }
   .essex-site-header .eyebrow { font-size: .8125rem; letter-spacing: .08em; }
-  .essex-recipe-header :is(.meta,.stats) { display: flex; flex-wrap: wrap; gap: var(--essex-space-2); margin-block: var(--essex-space-3); }
-  .essex-recipe-header :is(.meta > span,.stat) {
-    color: var(--essex-on-forest); padding: var(--essex-space-1) var(--essex-space-3);
-    border: 1px solid var(--essex-sage); border-radius: var(--essex-radius-control);
+  .essex-recipe-metadata {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--essex-space-2);
+    margin: var(--essex-space-4) 0 0;
   }
+  .essex-recipe-header .essex-metadata-badge {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .15rem var(--essex-space-2);
+    max-inline-size: 100%;
+    padding: var(--essex-space-1) var(--essex-space-3);
+    border: 1px solid var(--essex-border);
+    border-radius: var(--essex-radius-control);
+    color: var(--essex-forest);
+    background: var(--essex-cream);
+  }
+  .essex-metadata-badge dt {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--essex-space-1);
+    font-weight: 700;
+  }
+  .essex-metadata-badge dd { margin: 0; overflow-wrap: anywhere; }
+  .essex-metadata-badge svg { width: 1rem; height: 1rem; flex: none; }
   .essex-about-content h2, [data-essex-page=recipe] main h2 { color: var(--essex-forest); }
   .essex-about-content section + section { border-top: 1px solid var(--essex-border); margin-top: var(--essex-space-5); padding-top: var(--essex-space-3); }
   [data-essex-page=recipe] main :is(img,picture) { max-width: 100%; height: auto; }
@@ -85,6 +106,13 @@
     display: flex; align-items: flex-start; gap: var(--essex-space-3);
     padding-block: var(--essex-space-2); border-bottom: 1px solid var(--essex-border); cursor: pointer;
   }
+  .essex-ingredient-controls { margin-block: var(--essex-space-2); }
+  [data-essex-page=recipe] main button[hidden] { display: none; }
+  [data-essex-page=recipe] main .essex-ingredient-label {
+    align-items: center;
+    min-block-size: var(--essex-touch);
+  }
+  .essex-ingredient-label > input { margin: 0; }
   [data-essex-page=recipe] main :is(.check,.step:has(> input),.toolbar,dl,.meta) { display: flex; gap: var(--essex-space-3); }
   [data-essex-page=recipe] main :is(.toolbar,dl,.meta) { flex-wrap: wrap; align-items: baseline; }
   [data-essex-page=recipe] main .toolbar { justify-content: space-between; align-items: center; }

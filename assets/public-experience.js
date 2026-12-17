@@ -119,6 +119,51 @@
     }
   }
 
+  function ingredientChecklist(heading, file) {
+    if (!heading) return;
+    const main=heading.closest('main');
+    const instructions=[...main.querySelectorAll('h2')].find(node=>/^(instructions|cooking steps)$/i.test(node.textContent.trim()));
+    if (!instructions) return;
+    const follows=Node.DOCUMENT_POSITION_FOLLOWING;
+    const checkboxes=[...main.querySelectorAll('input[type="checkbox"]')];
+    const boxes=checkboxes.filter(box=>
+      heading.compareDocumentPosition(box)&follows && box.compareDocumentPosition(instructions)&follows);
+    if (!boxes.length) return;
+    const key='essex:ingredients:v1:'+file;
+    // Include each label so an updated ingredient list cannot inherit an old check by position.
+    const entries=boxes.map((box,index)=>index+':'+(box.labels[0]?.textContent.trim()??''));
+    for (const box of boxes) box.labels[0]?.classList.add('essex-ingredient-label');
+    function restore() {
+      try {
+        const saved=JSON.parse(localStorage.getItem(key)??'[]');
+        boxes.forEach((box,index)=>{box.checked=Array.isArray(saved) && saved.includes(entries[index]);});
+      } catch { /* Native checkboxes work with storage disabled. */ }
+    }
+    function save() {
+      try {
+        const selected=entries.filter((_,index)=>boxes[index].checked);
+        if (selected.length) localStorage.setItem(key,JSON.stringify(selected));
+        else localStorage.removeItem(key);
+      } catch { /* No persistence when storage is unavailable. */ }
+    }
+    boxes.forEach(box=>box.addEventListener('change',save));
+    restore();
+    window.addEventListener('pageshow',restore);
+    window.addEventListener('storage',event=>{if (event.key===key || event.key===null) restore();});
+    const controls=create('div','','essex-ingredient-controls');
+    controls.append(button('Clear All','',()=>{
+      boxes.forEach(box=>{box.checked=false;});
+      save();
+      status.textContent='Ingredient selections cleared.';
+    }));
+    heading.after(controls);
+    // The legacy reset still clears instruction ticks where available.
+    for (const reset of main.querySelectorAll('button[onclick*="checked=false"]')) {
+      if (boxes.length===checkboxes.length) reset.hidden=true;
+      else reset.addEventListener('click',save);
+    }
+  }
+
   const marker = document.querySelector('[data-essex-recipe-file]');
   if (!marker) return;
   decorateInstructions();
@@ -139,6 +184,7 @@
   const url = publicUrl(marker.dataset.essexRecipeFile);
   const heading = document.querySelector('h1');
   const ingredients = [...document.querySelectorAll('h2')].find(node => node.textContent.trim() === 'Ingredients');
+  ingredientChecklist(ingredients,marker.dataset.essexRecipeFile);
   const section = ingredients?.parentElement;
   const anchor = section?.matches('section, .toolbar') ? section : ingredients;
   if (subtitle) heading.after(create('p', subtitle, 'essex-subtitle'));

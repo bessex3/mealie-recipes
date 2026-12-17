@@ -166,7 +166,7 @@ try {
   async function authoredContent(target) {
     return target.locator('main').evaluate(main => {
       const clone = main.cloneNode(true);
-      clone.querySelectorAll('.essex-instruction-number').forEach(node=>node.remove());
+      clone.querySelectorAll('.essex-instruction-number, .essex-ingredient-controls').forEach(node=>node.remove());
       return {text:clone.textContent, links:[...clone.querySelectorAll('a')].map(a=>a.getAttribute('href')),
         photos:[...clone.querySelectorAll('img')].map(image=>image.getAttribute('src')),
         controls:clone.querySelectorAll('input[type=checkbox]').length};

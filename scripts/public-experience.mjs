@@ -1,3 +1,5 @@
+import { recipeHeaderMetadata } from './recipe-header-metadata.mjs';
+
 const footer = `<footer class="essex-footer">
   <p class="essex-footer-brand">Essex House Recipes</p>
   <p class="essex-tagline">Family favorites. Shared traditions. Lasting memories.</p>
@@ -34,9 +36,16 @@ function withRecipeHeader(html, file) {
   if (!heading || !/<h1\b/i.test(heading) || /<h1\b/i.test(content)) {
     throw new Error('Expected exactly one recipe title for the shared header in ' + file);
   }
+  // Standard badges replace the old colored pills. Retain the cookie scoop
+  // size, which is a portioning note rather than a recipe yield.
+  heading=heading.replace(/<div class="meta">[\s\S]*?<\/div>/gi, block =>
+    block.includes('3 tbsp portions') ? '<p>Approx. 3 tbsp portions</p>' : '');
+  heading=heading.replace(/<div class="stats">(?:\s*<div class="stat">[^<]*<\/div>)*\s*<\/div>/gi,'');
+  const metadata=recipeHeaderMetadata(html,file);
   const header = `<header class="essex-site-header essex-recipe-header"><div class="essex-recipe-inner">
     <div class="essex-header-top"><a class="essex-header-brand" href="./">Essex House Recipes</a>${navigation}</div>
     ${heading}
+    ${metadata}
   </div></header>`;
   return content.replace(/<body\b[^>]*>/i, body => body + header)
     .replace(/<(figure|img)\b([^>]*?) style="(?:margin:1rem 0|display:block;width:100%;max-height:32rem;object-fit:contain;border-radius:12px)"/gi, '<$1$2');

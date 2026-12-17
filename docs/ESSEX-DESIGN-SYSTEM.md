@@ -116,3 +116,12 @@ links with the relevant authored content. Use the shared footer. The neutral
 print layout remains independently generated from Recipe JSON-LD in compact
 numbered cookbook form. The component guide contains the proposed progress
 and reset interface for separate review.
+
+## Header metadata and ingredient controls
+
+Use the shared recipe metadata badges. Warm Cream backgrounds pair with
+Forest Green text and current-color icons. Display authored, supported
+fields only, including specific stage durations when available. Preserve
+ranges and qualifiers. The shared ingredient checklist uses native labels
+and an ingredient-only Clear All control. Reset checked and saved
+ingredient state together. Keep interaction controls out of the print view.
