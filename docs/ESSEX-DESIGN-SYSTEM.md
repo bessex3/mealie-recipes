@@ -114,14 +114,22 @@ Use optional story, tip and note treatments only when corresponding authored
 content exists. Keep contributor and creator attribution and original source
 links with the relevant authored content. Use the shared footer. The neutral
 print layout remains independently generated from Recipe JSON-LD in compact
-numbered cookbook form. The component guide contains the proposed progress
-and reset interface for separate review.
+numbered cookbook form. Progress tracking and other Cooking Mode features are deferred to Phase 8.
 
-## Header metadata and ingredient controls
+## Header metadata and checklists
 
 Use the shared recipe metadata badges. Warm Cream backgrounds pair with
 Forest Green text and current-color icons. Display authored, supported
 fields only, including specific stage durations when available. Preserve
-ranges and qualifiers. The shared ingredient checklist uses native labels
-and an ingredient-only Clear All control. Reset checked and saved
-ingredient state together. Keep interaction controls out of the print view.
+ranges and qualifiers. Use shared native checkbox controls. Ingredient checkboxes sit on the left,
+and completed ingredient text is struck through. Instruction numbers stay
+on the left of each card, with a completion checkbox on the right and
+fully readable step text in either state. Keep step grouping and order.
+
+Place a Clear All control in the upper-right of each section. Its
+accessible name identifies the section. Use explicit step labels for
+instruction checkboxes and at least 44 × 44 px touch targets. Persist
+checks per recipe and section on the device. Clearing a section clears
+its own checks and saved state. The compact print layout omits both
+sets of controls. Future imports inherit the shared component from the
+public build.

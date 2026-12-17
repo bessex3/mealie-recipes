@@ -115,11 +115,13 @@ try {
   }
   await page.goto(origin+'/legacy/style-guide.html');
   const checklist = page.locator('#guide-checklist');
+  const guideIngredient=page.locator('#guide-ingredients input');
+  await guideIngredient.check();
   await checklist.getByRole('checkbox').first().check();
-  await checklist.getByText('1 of 2 steps complete').waitFor();
-  await checklist.screenshot({path:join(output,'step-controls-proposal.png')});
-  await checklist.getByRole('button',{name:'Reset steps'}).click();
-  await checklist.getByText('0 of 2 steps complete').waitFor();
+  await checklist.screenshot({path:join(output,'step-controls.png')});
+  await checklist.getByRole('button',{name:'Clear all instructions'}).click();
+  assert.equal(await checklist.getByRole('checkbox').first().isChecked(),false);
+  assert.equal(await guideIngredient.isChecked(),true);
   await page.screenshot({path:join(output,'design-style-guide.png'),fullPage:true});
   await page.getByRole('button',{name:'Preview print options'}).click();
   await page.getByRole('dialog').screenshot({path:join(output,'design-style-guide-dialog.png')});
@@ -166,10 +168,10 @@ try {
   async function authoredContent(target) {
     return target.locator('main').evaluate(main => {
       const clone = main.cloneNode(true);
-      clone.querySelectorAll('.essex-instruction-number, .essex-ingredient-controls').forEach(node=>node.remove());
+      clone.querySelectorAll('.essex-instruction-number, .essex-ingredient-controls, .essex-checklist-clear').forEach(node=>node.remove());
       return {text:clone.textContent, links:[...clone.querySelectorAll('a')].map(a=>a.getAttribute('href')),
         photos:[...clone.querySelectorAll('img')].map(image=>image.getAttribute('src')),
-        controls:clone.querySelectorAll('input[type=checkbox]').length};
+        controls:[...clone.querySelectorAll('input[type=checkbox]')].filter(box=>!box.closest('.essex-instruction-card')).length};
     });
   }
   for (const [index,card] of catalog.recipes.entries()) {
@@ -203,7 +205,7 @@ try {
     const style = await cards.first().evaluate(node=>{
       const css=getComputedStyle(node);
       return [css.backgroundColor,css.borderTopColor,css.borderRadius,css.color,
-        getComputedStyle(node.firstElementChild).color];
+        getComputedStyle(node.querySelector('.essex-instruction-number')).color];
     });
     assert.deepEqual(style,['rgb(255, 255, 255)','rgb(221, 214, 202)','14px','rgb(41, 46, 41)','rgb(38, 61, 53)'],card.file);
     if (legacyPage) {

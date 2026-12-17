@@ -8,8 +8,6 @@
 <link rel="stylesheet" href="assets/public-experience.css">
 <style>
 body { margin: 0; }
-.guide-progress { display: flex; align-items: center; flex-wrap: wrap; gap: var(--essex-space-3); }
-.guide-progress progress { accent-color: var(--essex-forest); }
 .guide-section { margin-block: var(--essex-space-6); }
 .guide-samples { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap: var(--essex-space-4); }
 .guide-swatch { border: 1px solid var(--essex-border); border-radius: var(--essex-radius-panel); overflow: hidden; background: var(--essex-paper); }
@@ -61,26 +59,22 @@ body { margin: 0; }
       </div>
     </article>
   </section>
-  <section class="guide-section" data-essex-page="recipe">
-    <h2>Instruction cards</h2>
-    <ol class="essex-instruction-list" role="list">
-      <li class="essex-instruction-card"><span class="essex-instruction-number">Step 1</span>Preheat the oven to 375°F.</li>
-      <li class="essex-instruction-card"><span class="essex-instruction-number">Step 2</span>Grease a jelly roll pan.</li>
-    </ol>
-    <h3>Proposed step completion controls</h3>
-    <p>Interactive prototype for owner review. Existing recipe controls stay in place.</p>
+  <section class="guide-section">
+    <form id="guide-ingredients">
+      <div class="essex-checklist-heading"><h2>Ingredients</h2><button class="essex-action essex-checklist-clear" type="reset" aria-label="Clear all ingredients">Clear All</button></div>
+      <label class="essex-ingredient-label"><input type="checkbox"><span>1 cup flour</span></label>
+    </form>
     <form id="guide-checklist">
-      <div class="guide-progress">
-        <label for="guide-progress">Instruction progress</label>
-        <progress id="guide-progress" value="0" max="2"></progress>
-        <output id="guide-completed" role="status">0 of 2 steps complete</output>
-        <button class="essex-action" type="reset">Reset steps</button>
-      </div>
+      <div class="essex-checklist-heading"><h2>Instructions</h2><button class="essex-action essex-checklist-clear" type="reset" aria-label="Clear all instructions">Clear All</button></div>
       <ol class="essex-instruction-list" role="list">
-        <li class="essex-instruction-card"><span class="essex-instruction-number">Step 1</span>
-          <label><input type="checkbox"><span>Preheat the oven to 375°F.</span></label></li>
-        <li class="essex-instruction-card"><span class="essex-instruction-number">Step 2</span>
-          <label><input type="checkbox"><span>Grease a jelly roll pan.</span></label></li>
+        <li class="essex-instruction-card">
+          <div class="essex-instruction-copy"><span class="essex-instruction-number">Step 1</span><p>Preheat the oven to 375°F.</p></div>
+          <label class="essex-instruction-toggle"><input type="checkbox" aria-label="Complete step 1"></label>
+        </li>
+        <li class="essex-instruction-card">
+          <div class="essex-instruction-copy"><span class="essex-instruction-number">Step 2</span><p>Grease a jelly roll pan.</p></div>
+          <label class="essex-instruction-toggle"><input type="checkbox" aria-label="Complete step 2"></label>
+        </li>
       </ol>
     </form>
   </section>
@@ -95,14 +89,6 @@ body { margin: 0; }
     </form>
   </dialog>
   <script>
-    const checklist = document.getElementById('guide-checklist');
-    function updateProgress() {
-      const checked = checklist.querySelectorAll('input:checked').length;
-      document.getElementById('guide-progress').value = checked;
-      document.getElementById('guide-completed').value = checked + ' of 2 steps complete';
-    }
-    checklist.addEventListener('change', updateProgress);
-    checklist.addEventListener('reset', () => requestAnimationFrame(updateProgress));
     document.getElementById('show-dialog').addEventListener('click', () => document.getElementById('guide-dialog').showModal());
   </script>
 </main>

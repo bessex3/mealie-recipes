@@ -44,10 +44,13 @@ are available as swatches for approval. See [design standards and decisions](ESS
 ## Phase 6.5 recipe component consistency
 
 - Use shared numbered instruction cards in the public screen renderer for
-  all recipe pages. Preserve authored text, order and grouping, all existing
-  checkbox nodes and reset behavior, and the compact numbered print layout.
+  all recipe pages. Preserve authored text, order, grouping and the compact
+  numbered print layout.
 - Keep recipe details and attribution as supplied. Omit absent optional
   content. The existing importer output inherits the recipe treatment through
   the public screen renderer.
-- The step completion, progress and reset prototype is for owner review in
-  the style guide. Adding these controls to recipe pages requires approval.
+- The owner approved left ingredient checkboxes with strike-through, numbered
+  instruction cards with right checkboxes and readable text, and independent
+  Clear All controls and saved states. Both use 44 × 44 px target sizes and
+  accessible labels. Advanced Cooking Mode, timers, serving adjustments and
+  progress tracking remain deferred to Phase 8.

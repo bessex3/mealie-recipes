@@ -47,7 +47,6 @@
   [data-essex-page] :is(a,summary) { overflow-wrap: anywhere; }
   [data-essex-page] input[type=checkbox] { accent-color: var(--essex-forest); width: 1.25rem; height: 1.25rem; flex: none; }
   [data-essex-page] :is(label.check,.checklist label,label:has(> input[type=checkbox])) { min-height: var(--essex-touch); }
-  [data-essex-page] :is(label,li,.check):has(> input:checked) span { text-decoration: line-through; }
 
   :is(.essex-site-header,[data-essex-page=recipe] header) { background: var(--essex-forest); color: var(--essex-on-forest); padding: var(--essex-space-6) var(--essex-gutter); }
   :is(.essex-site-header,[data-essex-page=recipe] header) :is(a,small,.eyebrow) { color: var(--essex-gold); }
@@ -102,11 +101,18 @@
   [data-essex-page=recipe] main figure img { display: block; width: 100%; max-height: 32rem; object-fit: contain; border-radius: var(--essex-radius-panel); }
   [data-essex-page=recipe] main :is(section,aside):not(.essex-story) { margin: var(--essex-space-4) 0; }
   [data-essex-page=recipe] main :is(section.step,.group,aside) { padding: var(--essex-space-4); border: 1px solid var(--essex-border); background: var(--essex-paper); border-radius: var(--essex-radius-panel); }
-  [data-essex-page=recipe] main label:has(input[type=checkbox]) {
+  [data-essex-page=recipe] main label:has(input[type=checkbox]):not(.essex-instruction-toggle) {
     display: flex; align-items: flex-start; gap: var(--essex-space-3);
     padding-block: var(--essex-space-2); border-bottom: 1px solid var(--essex-border); cursor: pointer;
   }
-  .essex-ingredient-controls { margin-block: var(--essex-space-2); }
+  .essex-checklist-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--essex-space-2);
+  }
+  .essex-checklist-clear { flex: none; }
+  [data-essex-page=recipe] main .toolbar .essex-checklist-heading { flex: 1; }
   [data-essex-page=recipe] main button[hidden] { display: none; }
   [data-essex-page=recipe] main .essex-ingredient-label {
     align-items: center;
@@ -151,16 +157,19 @@
     background: var(--essex-story-bg);
   }
   [data-essex-page=recipe] .pill { color: var(--essex-forest); background: var(--essex-hover); }
-  [data-essex-page=recipe] :is(.check,label):has(input:checked) span,
-  [data-essex-page=recipe] input:checked + span { color: var(--essex-muted); opacity: 1; }
-  [data-essex-page=recipe] .step:has(input:checked) { opacity: 1; background: var(--essex-hover); }
-  [data-essex-page=recipe] main label:has(input:checked) span { text-decoration: line-through; }
+  [data-essex-page=recipe] main .essex-ingredient-label:has(input:checked) span {
+    color: var(--essex-muted);
+    text-decoration: line-through;
+  }
   [data-essex-page=recipe] footer:not(.essex-footer) { color: var(--essex-muted); }
 
   .essex-instruction-list { list-style: none; padding: 0; margin: 0; }
   .essex-instruction-group > h3 { color: var(--essex-forest); }
   [data-essex-page=recipe] main .essex-instruction-card {
-    display: block;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--essex-touch);
+    gap: var(--essex-space-3);
+    align-items: start;
     margin: var(--essex-space-3) 0;
     padding: var(--essex-space-4);
     border: 1px solid var(--essex-border);
@@ -175,17 +184,20 @@
     font-weight: 700;
     margin-bottom: var(--essex-space-2);
   }
-  .essex-instruction-card > .number[hidden] { display: none; }
-  .essex-instruction-card :is(p,h3) { margin: 0; }
-  .essex-instruction-card :is(p,h3) + p { margin-top: var(--essex-space-2); }
-  [data-essex-page=recipe] main .essex-instruction-card label { border-bottom: 0; }
-  [data-essex-page=recipe] main .essex-instruction-card:has(> input[type=checkbox]) {
+  .essex-instruction-copy > .number[hidden] { display: none; }
+  .essex-instruction-copy :is(p,h3) { margin: 0; }
+  .essex-instruction-copy :is(p,h3) + p { margin-top: var(--essex-space-2); }
+  [data-essex-page=recipe] main .essex-instruction-toggle {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--essex-space-2) var(--essex-space-3);
+    place-items: center;
+    width: var(--essex-touch);
+    height: var(--essex-touch);
+    padding: 0;
+    border: 0;
+    border-radius: var(--essex-radius-control);
   }
-  .essex-instruction-card > .stepbody { grid-area: 2 / 1; }
-  .essex-instruction-card > input[type=checkbox] { grid-area: 2 / 2; }
+  .essex-instruction-toggle input { margin: 0; }
+  .essex-instruction-toggle:has(input:checked) { background: var(--essex-hover); }
 
   .essex-catalog h2 { font: 2rem var(--essex-display); margin: 0 0 var(--essex-space-4); }
   .essex-catalog .controls { display: flex; flex-wrap: wrap; gap: var(--essex-space-3); margin-bottom: var(--essex-space-5); }

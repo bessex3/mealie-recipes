@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdir,mkdtemp,readFile,rm} from 'node:fs/promises';
+import {mkdir,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import {extname,join,resolve,sep} from 'node:path';
 import {createRequire} from 'node:module';
+import {pathToFileURL} from 'node:url';
+import {publicExperience} from './public-experience.mjs';
 
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.ESSEX_PLAYWRIGHT??'playwright');
@@ -18,6 +20,15 @@ call(process.execPath,['scripts/build-recipe-catalog.mjs',build],{
   env:{...process.env,PUBLIC_RECIPE_BASE:'https://bessex3.github.io/mealie-recipes/'}
 });
 await mkdir(output,{recursive:true});
+const future='Future_import_fixture.html';
+if (process.env.ESSEX_IMPORTER_RENDERER) {
+  const {renderDraft}=await import(pathToFileURL(resolve(process.env.ESSEX_IMPORTER_RENDERER)));
+  const imported=renderDraft({title:'Synthetic imported recipe',author:'Fixture author',ingredients:['1 cup test rice'],
+    instructions:[{name:'Cook',steps:[{name:'Stir',text:'Stir gently.'},{text:'Serve warm.'}]}],
+    servings:'4 portions',bakingTime:['PT20M','PT23M'],freezingTime:'PT1H'});
+  await writeFile(join(build,future),publicExperience(imported,{file:future,recipe:true}));
+}
+
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css',
   '.json':'application/json','.jpg':'image/jpeg','.webp':'image/webp'};
 const server=createServer(async (req,res)=>{
@@ -86,50 +97,87 @@ try {
       }
       const labels=page.locator('.essex-ingredient-label');
       const box=labels.first().locator('input');
+      const cards=page.locator('.essex-instruction-card');
+      const toggles=cards.locator('.essex-instruction-toggle');
+      const step=toggles.first().locator('input');
+      const clearIngredients=page.getByRole('button',{name:'Clear all ingredients',exact:true});
+      const clearInstructions=page.getByRole('button',{name:'Clear all instructions',exact:true});
+      assert.equal(await toggles.count(),await cards.count(),file);
+      assert.ok(await cards.count(),file);
+      assert.equal(await step.getAttribute('aria-label'),'Complete step 1',file);
+      assert.ok((await box.evaluate(node=>node.labels[0].textContent.trim())).length,file);
+      for (const control of [labels.first(),toggles.first(),clearIngredients,clearInstructions]) {
+        const bounds=await control.boundingBox();
+        assert.ok(bounds.width>=44 && bounds.height>=44,file);
+      }
+      for (const clear of [clearIngredients,clearInstructions]) {
+        const heading=clear.locator('xpath=preceding-sibling::h2');
+        assert.ok((await clear.boundingBox()).x>(await heading.boundingBox()).x,file);
+      }
+      const number=cards.first().locator('.essex-instruction-number');
+      assert.ok((await toggles.first().boundingBox()).x>(await number.boundingBox()).x,file);
+
       await activate(labels.first());
       assert.equal(await box.isChecked(),true,file);
-      await activate(labels.first());
-      assert.equal(await box.isChecked(),false,file);
+      assert.match(await labels.first().locator('span').first().evaluate(n=>getComputedStyle(n).textDecorationLine),/line-through/,file);
+      await activate(toggles.first());
+      assert.equal(await step.isChecked(),true,file);
+      assert.equal(await cards.first().locator('.essex-instruction-copy').evaluate(node=>
+        [node,...node.querySelectorAll('*')].every(el=>!getComputedStyle(el).textDecorationLine.includes('line-through'))),true,file);
+      await page.reload();
+      assert.equal(await box.isChecked(),true,file);
+      assert.equal(await step.isChecked(),true,file);
       if (file===cookies) {
         await page.locator('.essex-recipe-header').screenshot({path:join(output,profile+'-header.png')});
-        await activate(labels.first());
-        await activate(labels.nth(1));
-        await page.reload();
-        assert.equal(await labels.locator('input:checked').count(),2);
+        await cards.first().screenshot({path:join(output,profile+'-step-checked.png')});
         if (profile==='mobile') {
-          await page.getByRole('button',{name:'Clear All',exact:true}).scrollIntoViewIfNeeded();
-          await page.screenshot({path:join(output,'mobile-checklist-selected.png')});
+          await clearIngredients.scrollIntoViewIfNeeded();
+          await page.screenshot({path:join(output,'mobile-ingredients-checked.png')});
+          await clearInstructions.scrollIntoViewIfNeeded();
+          await page.screenshot({path:join(output,'mobile-instructions-checked.png')});
         }
-        await activate(page.getByRole('button',{name:'Clear All',exact:true}));
-        assert.equal(await labels.locator('input:checked').count(),0);
-        assert.equal(await page.evaluate(()=>localStorage.getItem('essex:ingredients:v1:Extra_Chewy_Chocolate_Chip_Cookies.html')),null);
-        if (profile==='mobile') await page.screenshot({path:join(output,'mobile-checklist-cleared.png')});
-        await page.reload();
-        assert.equal(await labels.locator('input:checked').count(),0);
-        assert.equal(await page.getByRole('button',{name:'Reset checklist'}).count(),0);
+      }
+      await activate(clearIngredients);
+      assert.equal(await box.isChecked(),false,file);
+      assert.equal(await step.isChecked(),true,file);
+      await page.reload();
+      assert.equal(await box.isChecked(),false,file);
+      assert.equal(await step.isChecked(),true,file);
+      await activate(labels.first());
+      await activate(clearInstructions);
+      assert.equal(await box.isChecked(),true,file);
+      assert.equal(await step.isChecked(),false,file);
+      await page.reload();
+      assert.equal(await box.isChecked(),true,file);
+      assert.equal(await step.isChecked(),false,file);
+      await activate(labels.first());
+      await activate(toggles.first());
+      await activate(toggles.first());
+      assert.equal(await step.isChecked(),false,file);
+      assert.equal(await box.isChecked(),false,file);
+      assert.equal(await page.evaluate(file=>
+        ['ingredients','instructions'].every(section=>localStorage.getItem('essex:'+section+':v1:'+file)===null),file),true,file);
+      if (file===cookies) {
         await page.emulateMedia({media:'print'});
-        assert.equal(await page.locator('.essex-ingredient-controls').isVisible(),false);
+        for (const control of [clearIngredients,clearInstructions,toggles.first()]) assert.equal(await control.isVisible(),false);
         assert.ok(await page.locator('.essex-print-page ol li').count());
         await page.emulateMedia({media:'screen'});
       }
-      if (file==='Dirty_Tacos_Blackstone_Mobile.html') {
-        const step=page.locator('.essex-instruction-card input[type=checkbox]').first();
-        await step.check();
-        await activate(labels.first());
-        await activate(page.getByRole('button',{name:'Clear All',exact:true}));
-        assert.equal(await box.isChecked(),false);
-        assert.equal(await step.isChecked(),true);
-        await activate(labels.first());
-        await activate(page.getByRole('button',{name:'Reset checks',exact:true}));
-        assert.equal(await step.isChecked(),false);
-        await page.reload();
-        assert.equal(await page.locator('.essex-ingredient-label input:checked').count(),0);
-      }
+    }
+    if (process.env.ESSEX_IMPORTER_RENDERER) {
+      await recipePage(future);
+      assert.equal(await page.locator('.essex-ingredient-label input').count(),1);
+      assert.equal(await page.locator('.essex-instruction-toggle input').count(),2);
+      assert.match(await page.locator('.essex-recipe-metadata').textContent(),/20–23 minutes/);
+      await activate(page.locator('.essex-instruction-toggle').last());
+      assert.equal(await page.getByRole('checkbox',{name:'Complete step 2'}).isChecked(),true);
+      await activate(page.getByRole('button',{name:'Clear all instructions'}));
+      assert.equal(await page.getByRole('checkbox',{name:'Complete step 2'}).isChecked(),false);
     }
     assert.deepEqual(errors,[]);
     await page.close();
   }
-  console.log('Candidate passed all 17 recipes at desktop, tablet and mobile widths; touch toggles, reset, reload persistence, print and badge computed colors passed.');
+  console.log('All 17 recipes passed desktop, tablet and mobile checks for positions, labels, 44 px targets, independent reset/persistence, readable steps, print, and badge contrast.');
   if (prior) console.log('Original touch emulation toggled ingredients on and off on '+legacyToggle+'/17 pages.');
 } finally {
   await browser.close();

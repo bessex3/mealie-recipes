@@ -85,12 +85,10 @@
     photoAdmin.href = window.essexPhotoAdmin;
     photoAdmin.hidden = false;
   }
-  // Decorate the authored steps in place so checklist controls and legacy reset
-  // handlers keep their original nodes. The separate print layout uses JSON-LD.
-  function decorateInstructions() {
-    const heading = [...document.querySelectorAll('main h2')]
-      .find(node => /^(instructions|cooking steps)$/i.test(node.textContent.trim()));
-    if (!heading) return;
+  // Keep authored text and grouping while normalizing all screen step controls.
+  function decorateInstructions(heading) {
+    const entries=[];
+    if (!heading) return entries;
     function decorateList(list) {
       list.classList.add('essex-instruction-list');
       list.setAttribute('role', 'list');
@@ -105,68 +103,84 @@
         }
       }
     }
-    let number = 0;
     function decorateStep(step) {
       step.classList.add('essex-instruction-card');
-      const oldNumber = step.querySelector(':scope > .number');
-      if (oldNumber) oldNumber.hidden = true;
-      step.prepend(create('span', 'Step ' + ++number, 'essex-instruction-number'));
+      const oldNumber=step.querySelector(':scope > .number');
+      const oldBox=step.querySelector('input[type="checkbox"]');
+      const oldLabel=oldBox?.closest('label');
+      const box=oldBox??create('input');
+      box.type='checkbox';
+      oldBox?.remove();
+      if (oldLabel) oldLabel.replaceWith(...oldLabel.childNodes);
+      const copy=create('div','','essex-instruction-copy');
+      copy.append(...step.childNodes);
+      if (oldNumber) oldNumber.hidden=true;
+      const number=entries.length+1;
+      entries.push({box,label:copy.textContent.trim()});
+      copy.prepend(create('span','Step '+number,'essex-instruction-number'));
+      const control=create('label','','essex-instruction-toggle');
+      box.setAttribute('aria-label','Complete step '+number);
+      control.append(box);
+      step.append(copy,control);
     }
     for (let node = heading.nextElementSibling; node; node = node.nextElementSibling) {
       if (node.matches('h2, section:not(.step), aside, footer')) break;
       if (node.matches('ol')) decorateList(node);
       if (node.matches('.step')) decorateStep(node);
     }
+    return entries;
   }
 
-  function ingredientChecklist(heading, file) {
-    if (!heading) return;
-    const main=heading.closest('main');
-    const instructions=[...main.querySelectorAll('h2')].find(node=>/^(instructions|cooking steps)$/i.test(node.textContent.trim()));
-    if (!instructions) return;
+  function ingredientEntries(heading,instructions) {
+    if (!heading || !instructions) return [];
     const follows=Node.DOCUMENT_POSITION_FOLLOWING;
-    const checkboxes=[...main.querySelectorAll('input[type="checkbox"]')];
-    const boxes=checkboxes.filter(box=>
-      heading.compareDocumentPosition(box)&follows && box.compareDocumentPosition(instructions)&follows);
-    if (!boxes.length) return;
-    const key='essex:ingredients:v1:'+file;
-    // Include each label so an updated ingredient list cannot inherit an old check by position.
-    const entries=boxes.map((box,index)=>index+':'+(box.labels[0]?.textContent.trim()??''));
-    for (const box of boxes) box.labels[0]?.classList.add('essex-ingredient-label');
+    return [...heading.closest('main').querySelectorAll('input[type="checkbox"]')]
+      .filter(box=>(heading.compareDocumentPosition(box)&follows) && (box.compareDocumentPosition(instructions)&follows))
+      .map(box=>{
+        const label=box.labels[0];
+        label?.classList.add('essex-ingredient-label');
+        return {box,label:label?.textContent.trim()??''};
+      });
+  }
+
+  function checklist(heading,entries,file,section) {
+    if (!entries.length) return heading;
+    const key='essex:'+section+':v1:'+file;
+    // Include the authored text so an edit cannot inherit a check by position alone.
+    const items=entries.map(({box,label},index)=>({box,id:index+':'+label}));
     function restore() {
       try {
         const saved=JSON.parse(localStorage.getItem(key)??'[]');
-        boxes.forEach((box,index)=>{box.checked=Array.isArray(saved) && saved.includes(entries[index]);});
+        const selected=new Set(Array.isArray(saved)?saved:[]);
+        for (const {box,id} of items) box.checked=selected.has(id);
       } catch { /* Native checkboxes work with storage disabled. */ }
     }
     function save() {
       try {
-        const selected=entries.filter((_,index)=>boxes[index].checked);
+        const selected=items.filter(({box})=>box.checked).map(({id})=>id);
         if (selected.length) localStorage.setItem(key,JSON.stringify(selected));
         else localStorage.removeItem(key);
       } catch { /* No persistence when storage is unavailable. */ }
     }
-    boxes.forEach(box=>box.addEventListener('change',save));
+    for (const {box} of items) box.addEventListener('change',save);
     restore();
     window.addEventListener('pageshow',restore);
     window.addEventListener('storage',event=>{if (event.key===key || event.key===null) restore();});
-    const controls=create('div','','essex-ingredient-controls');
-    controls.append(button('Clear All','',()=>{
-      boxes.forEach(box=>{box.checked=false;});
+    const row=create('div','','essex-checklist-heading');
+    const clear=button('Clear All','',()=>{
+      for (const {box} of items) box.checked=false;
       save();
-      status.textContent='Ingredient selections cleared.';
-    }));
-    heading.after(controls);
-    // The legacy reset still clears instruction ticks where available.
-    for (const reset of main.querySelectorAll('button[onclick*="checked=false"]')) {
-      if (boxes.length===checkboxes.length) reset.hidden=true;
-      else reset.addEventListener('click',save);
-    }
+      status.textContent='Cleared all '+section+'.';
+    });
+    clear.classList.add('essex-checklist-clear');
+    clear.setAttribute('aria-label','Clear all '+section);
+    heading.before(row);
+    row.append(heading,clear);
+    return row;
   }
 
   const marker = document.querySelector('[data-essex-recipe-file]');
   if (!marker) return;
-  decorateInstructions();
   let recipe;
   let presentation;
   try { recipe = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent); }
@@ -183,10 +197,19 @@
   const storyHeading = field(presentation?.storyHeading) || 'Family story';
   const url = publicUrl(marker.dataset.essexRecipeFile);
   const heading = document.querySelector('h1');
-  const ingredients = [...document.querySelectorAll('h2')].find(node => node.textContent.trim() === 'Ingredients');
-  ingredientChecklist(ingredients,marker.dataset.essexRecipeFile);
-  const section = ingredients?.parentElement;
-  const anchor = section?.matches('section, .toolbar') ? section : ingredients;
+  const headings=[...document.querySelectorAll('main h2')];
+  const ingredients=headings.find(node=>node.textContent.trim()==='Ingredients');
+  const instructions=headings.find(node=>/^(instructions|cooking steps)$/i.test(node.textContent.trim()));
+  const section=ingredients?.parentElement;
+  const ingredientItems=ingredientEntries(ingredients,instructions);
+  const instructionItems=decorateInstructions(instructions);
+  const file=marker.dataset.essexRecipeFile;
+  const ingredientHeading=checklist(ingredients,ingredientItems,file,'ingredients');
+  checklist(instructions,instructionItems,file,'instructions');
+  if (ingredientItems.length && instructionItems.length) {
+    for (const reset of document.querySelectorAll('main button[onclick*="checked=false"]')) reset.hidden=true;
+  }
+  const anchor=section?.matches('section, .toolbar') ? section : ingredientHeading;
   if (subtitle) heading.after(create('p', subtitle, 'essex-subtitle'));
   const bar = create('div', '', 'essex-recipe-actions');
   bar.setAttribute('role', 'group');
