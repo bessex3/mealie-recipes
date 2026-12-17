@@ -1,16 +1,23 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { buildCatalog } from './build-recipe-catalog.mjs';
 import { publicExperience } from './public-experience.mjs';
-import { readRecipe } from '../photo-admin/recipe.mjs';
+import { photoIndex, readRecipe, recipeFile } from '../photo-admin/recipe.mjs';
 
 const root = new URL('../',import.meta.url);
 
 test('all published recipes use the shared header and stylesheet without legacy inline themes', async () => {
   const { catalog } = await buildCatalog(root.pathname);
-  assert.equal(catalog.recipes.length,17);
-  assert.equal(catalog.recipes.filter(card=>card.photo).length,8);
+  const expected=[];
+  for (const file of (await readdir(root)).filter(name=>recipeFile.test(name))) {
+    if (readRecipe(await readFile(new URL(file,root),'utf8'))) expected.push(file);
+  }
+  assert.ok(expected.length);
+  assert.deepEqual(catalog.recipes.map(card=>card.file).sort(),expected.sort());
+  const managed=JSON.parse(await readFile(new URL(photoIndex,root),'utf8'));
+  for (const [file,photo] of Object.entries(managed))
+    assert.equal(catalog.recipes.find(card=>card.file===file)?.photo,photo,file);
   for (const {file} of catalog.recipes) {
     const original = await readFile(new URL(file,root),'utf8');
     const page = publicExperience(original,{file,recipe:true});
